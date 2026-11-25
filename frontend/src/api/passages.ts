@@ -1,0 +1,121 @@
+import { apiGet } from "./client";
+
+export interface PassagePosition {
+  id: number;
+  observed_at: string;
+  latitude: number;
+  longitude: number;
+  altitude_baro_m: number | null;
+  altitude_geo_m: number | null;
+  velocity_mps: number | null;
+  heading_deg: number | null;
+  vertical_rate_mps: number | null;
+  is_interpolated: boolean;
+}
+
+export interface Passage {
+  id: number;
+  site_id: number;
+  site_name: string;
+  icao24: string;
+  callsign: string;
+  started_at: string;
+  ended_at: string | null;
+  status: "OPEN" | "CLOSED" | "INTERRUPTED";
+  entry_time_estimated: boolean;
+  exit_time_estimated: boolean;
+  min_distance_m: number | null;
+  min_altitude_m: number | null;
+  max_altitude_m: number | null;
+  avg_velocity_mps: number | null;
+  entry_heading: number | null;
+  exit_heading: number | null;
+  position_count: number;
+  duration_seconds: number | null;
+  positions?: PassagePosition[];
+}
+
+interface PaginatedResponse<T> {
+  count: number;
+  next: string | null;
+  previous: string | null;
+  results: T[];
+}
+
+export interface PassageFilters {
+  site?: number;
+  icao24?: string;
+  callsign?: string;
+  status?: string;
+  date_from?: string;
+  date_to?: string;
+  min_duration?: number;
+}
+
+function toRelativePath(url: string): string {
+  try {
+    const parsed = new URL(url, window.location.origin);
+    return `${parsed.pathname}${parsed.search}`;
+  } catch {
+    return url;
+  }
+}
+
+export async function fetchPassages(
+  filters: PassageFilters = {},
+  signal?: AbortSignal,
+): Promise<{ count: number; results: Passage[] }> {
+  const params = new URLSearchParams();
+  if (filters.site) params.set("site", String(filters.site));
+  if (filters.icao24) params.set("icao24", filters.icao24);
+  if (filters.callsign) params.set("callsign", filters.callsign);
+  if (filters.status) params.set("status", filters.status);
+  if (filters.date_from) params.set("date_from", filters.date_from);
+  if (filters.date_to) params.set("date_to", filters.date_to);
+  if (filters.min_duration) params.set("min_duration", String(filters.min_duration));
+  params.set("page_size", "100");
+
+  const passages: Passage[] = [];
+  let path: string | null = `/api/passages/?${params.toString()}`;
+  let count = 0;
+  let pages = 0;
+
+  while (path && pages < 20) {
+    const page: PaginatedResponse<Passage> = await apiGet<PaginatedResponse<Passage>>(path, signal);
+    passages.push(...page.results);
+    count = page.count;
+    path = page.next ? toRelativePath(page.next) : null;
+    pages += 1;
+  }
+
+  return { count, results: passages };
+}
+
+export function fetchPassage(id: number): Promise<Passage> {
+  return apiGet<Passage>(`/api/passages/${id}/`);
+}
+
+export function fetchPassagePositions(id: number): Promise<PassagePosition[]> {
+  return apiGet<PassagePosition[]>(`/api/passages/${id}/positions/`);
+}
+
+export function fetchSitePassages(siteId: number): Promise<Passage[]> {
+  return apiGet<Passage[]>(`/api/sites/${siteId}/passages/`);
+}
+
+export function fetchSiteStatistics(siteId: number): Promise<SiteStatistics> {
+  return apiGet<SiteStatistics>(`/api/sites/${siteId}/statistics/`);
+}
+
+export interface SiteStatistics {
+  site_id: number;
+  site_name: string;
+  total_passages: number;
+  open_passages: number;
+  closed_passages: number;
+  interrupted_passages: number;
+  today_passages: number;
+  average_min_distance_m: number | null;
+  average_velocity_mps: number | null;
+  average_duration_seconds: number | null;
+}

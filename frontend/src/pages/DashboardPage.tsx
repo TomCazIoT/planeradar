@@ -1,6 +1,10 @@
 import { RefreshCw } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 
+import { fetchPassages, type Passage } from "../api/passages";
 import StatusBadge from "../components/StatusBadge";
+import { useSites } from "../hooks/useSites";
 import { useSystemStatus } from "../hooks/useSystemStatus";
 
 const DATE_FORMATTER = new Intl.DateTimeFormat("fr-FR", {
@@ -11,6 +15,23 @@ const DATE_FORMATTER = new Intl.DateTimeFormat("fr-FR", {
 
 export default function DashboardPage() {
   const { state, reload } = useSystemStatus();
+  const { state: sitesState } = useSites();
+  const sites = sitesState.status === "ready" ? sitesState.sites : [];
+  const [passages, setPassages] = useState<Passage[]>([]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetchPassages({}, controller.signal)
+      .then((result) => setPassages(result.results.slice(0, 5)))
+      .catch(() => undefined);
+    return () => controller.abort();
+  }, []);
+
+  const STATUS_LABELS: Record<Passage["status"], string> = {
+    OPEN: "En cours",
+    CLOSED: "Clôturé",
+    INTERRUPTED: "Interrompu",
+  };
 
   return (
     <>
@@ -83,11 +104,43 @@ export default function DashboardPage() {
       <section className="card" aria-labelledby="latest-passages-title">
         <div className="card-header">
           <h2 id="latest-passages-title">Derniers passages</h2>
+          <span className="muted">{passages.length}</span>
         </div>
-        <p className="empty-state">Aucun passage enregistré pour le moment.</p>
-        <p className="card-meta">
-          Les passages apparaîtront ici dès que la collecte auprès d'OpenSky sera active.
-        </p>
+        {passages.length === 0 ? (
+          <p className="empty-state">Aucun passage enregistré pour le moment.</p>
+        ) : (
+          <ul className="site-list">
+            {passages.map((passage) => (
+              <li key={passage.id} className="site-card">
+                <div className="site-card-header">
+                  <h3>{passage.callsign || passage.icao24}</h3>
+                  <StatusBadge tone={passage.status === "OPEN" ? "positive" : "neutral"}>
+                    {STATUS_LABELS[passage.status]}
+                  </StatusBadge>
+                </div>
+                <p className="site-address">{passage.site_name}</p>
+                <p className="card-meta">{new Date(passage.started_at).toLocaleString("fr-FR")}</p>
+                <Link to={`/passages/${passage.id}`} className="button button--secondary">
+                  Détail
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section className="card" aria-labelledby="sites-summary-title">
+        <div className="card-header">
+          <h2 id="sites-summary-title">Sites actifs</h2>
+          <span className="muted">{sites.filter((s) => s.is_active).length}</span>
+        </div>
+        {sites.length === 0 ? (
+          <p className="empty-state">Aucun site configuré.</p>
+        ) : (
+          <p className="card-meta">
+            {sites.filter((s) => s.is_active).length} site(s) actif(s) sur {sites.length}.
+          </p>
+        )}
       </section>
     </>
   );

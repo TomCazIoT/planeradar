@@ -3,8 +3,11 @@ import { BrowserRouter, Route, Routes } from "react-router-dom";
 import AppShell from "./components/AppShell";
 import DashboardPage from "./pages/DashboardPage";
 import NotFoundPage from "./pages/NotFoundPage";
+import PassagesPage from "./pages/PassagesPage";
+import PassageDetailPage from "./pages/PassageDetailPage";
 import PlaceholderPage from "./pages/PlaceholderPage";
 import SitesPage from "./pages/SitesPage";
+import SurveillancePage from "./pages/SurveillancePage";
 
 export default function App() {
   return (
@@ -13,24 +16,9 @@ export default function App() {
         <Routes>
           <Route path="/" element={<DashboardPage />} />
           <Route path="/sites" element={<SitesPage />} />
-          <Route
-            path="/surveillance"
-            element={
-              <PlaceholderPage
-                title="Surveillance"
-                description="La carte des sites, des aéronefs détectés et des trajectoires."
-              />
-            }
-          />
-          <Route
-            path="/passages"
-            element={
-              <PlaceholderPage
-                title="Journal des passages"
-                description="Retrouvez l'historique des aéronefs passés près de vos sites."
-              />
-            }
-          />
+          <Route path="/surveillance" element={<SurveillancePage />} />
+          <Route path="/passages" element={<PassagesPage />} />
+          <Route path="/passages/:id" element={<PassageDetailPage />} />
           <Route
             path="/configuration"
             element={

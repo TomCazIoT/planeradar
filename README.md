@@ -125,4 +125,10 @@ Phase 5 (moteur de détection) terminée : machine à états par couple
 site/aéronef, hystérésis, interpolation estimée des entrées/sorties,
 persistance des passages et positions, contrainte d'unicité du passage ouvert.
 
-Phases suivantes : interface de consultation, stabilisation Raspberry Pi.
+Phase 6 (interface de consultation) terminée : API passages/aéronefs/statistiques,
+journal filtrable, fiche de passage avec trajectoire, surveillance, tableau de
+bord avec derniers passages.
+
+Phase 7 (stabilisation) terminée : guide de déploiement Raspberry Pi (ARM64),
+vérification des images et des ressources, documentation de sauvegarde et de
+diagnostic.

@@ -9,4 +9,5 @@ urlpatterns = [
     path("api/", include("apps.sites.urls")),
     path("api/", include("apps.opensky.urls")),
     path("api/", include("apps.collector.urls")),
+    path("api/", include("apps.tracking.urls")),
 ]

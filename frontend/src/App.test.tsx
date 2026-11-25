@@ -58,6 +58,6 @@ describe("App", () => {
     await userEvent.click(retryButton);
 
     expect(await screen.findByText("Opérationnel")).toBeInTheDocument();
-    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock).toHaveBeenCalledTimes(4);
   });
 });
