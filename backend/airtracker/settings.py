@@ -63,6 +63,7 @@ INSTALLED_APPS = [
     "apps.sites",
     "apps.opensky",
     "apps.collector",
+    "apps.tracking",
 ]
 
 MIDDLEWARE = [

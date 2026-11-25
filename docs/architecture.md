@@ -62,7 +62,8 @@ backend/
 │   ├── system/          Diagnostics : /api/health/, /api/system/status/
 │   ├── sites/           Sites, API CRUD, géocodage
 │   ├── opensky/         Client HTTP OpenSky, normalisation, diagnostic
-│   └── collector/       Collecte mutualisée, regroupement, suivi des runs
+│   ├── collector/       Collecte mutualisée, regroupement, suivi des runs
+│   └── tracking/        Moteur de détection, passages, positions
 ├── tests/               Tests pytest
 ├── entrypoint.sh        Attente PostgreSQL, migrations, collectstatic
 └── Dockerfile
@@ -89,6 +90,12 @@ backend/
 - `services.py` : regroupement géographique, déduplication, orchestration.
 - `tasks.py` : tâche Celery `collector.run_collection`.
 - `views.py` : diagnostic `GET /api/system/collector/`.
+
+### Application `tracking`
+
+- `models.py` : `Aircraft`, `Passage`, `Position`, `AircraftLastState`.
+- `engine.py` : moteur pur de détection (hystérésis, interpolation).
+- `services.py` : persistance des passages et mise à jour des états.
 
 Les prochaines applications métier (`aircraft`, `passages`) seront ajoutées
 aux phases 3 à 5, avec leurs propres modèles, services et tests.

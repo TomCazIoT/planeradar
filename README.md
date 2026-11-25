@@ -121,5 +121,8 @@ Phase 4 (collecte mutualisée) terminée : regroupement géographique des sites,
 exécution planifiée via Celery Beat, déduplication des aéronefs, diagnostic
 `/api/system/collector/`, gestion résiliente des erreurs OpenSky.
 
-Phases suivantes : moteur de détection, interface de consultation,
-stabilisation Raspberry Pi.
+Phase 5 (moteur de détection) terminée : machine à états par couple
+site/aéronef, hystérésis, interpolation estimée des entrées/sorties,
+persistance des passages et positions, contrainte d'unicité du passage ouvert.
+
+Phases suivantes : interface de consultation, stabilisation Raspberry Pi.
