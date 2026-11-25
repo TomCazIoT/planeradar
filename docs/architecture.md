@@ -60,7 +60,8 @@ backend/
 │   └── wsgi.py
 ├── apps/
 │   ├── system/          Diagnostics : /api/health/, /api/system/status/
-│   └── sites/           Sites, API CRUD, géocodage
+│   ├── sites/           Sites, API CRUD, géocodage
+│   └── opensky/         Client HTTP OpenSky, normalisation, diagnostic
 ├── tests/               Tests pytest
 ├── entrypoint.sh        Attente PostgreSQL, migrations, collectstatic
 └── Dockerfile
@@ -72,6 +73,14 @@ backend/
 - `serializers.py` : coordonnées exposées à plat (`latitude`, `longitude`).
 - `views.py` : CRUD, filtres, archivage, endpoint de géocodage.
 - `geocoding.py` : client Nominatim isolé, cache et limite de fréquence.
+
+### Application `opensky`
+
+- `errors.py` : hiérarchie d'erreurs OpenSky.
+- `types.py` : `AircraftState`, `StatesResponse`, `QuotaInfo`, `BoundingBox`,
+  normalisation des vecteurs d'état et conversion des horodatages.
+- `client.py` : client HTTP, jeton OAuth2, retry/backoff, quotas, singleton.
+- `views.py` : diagnostic `GET /api/system/opensky/`.
 
 Les prochaines applications métier (`aircraft`, `passages`) seront ajoutées
 aux phases 3 à 5, avec leurs propres modèles, services et tests.

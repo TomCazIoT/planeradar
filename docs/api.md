@@ -9,6 +9,7 @@ Préfixe : `/api/`. Les réponses sont en JSON. Les listes sont paginées
 | --- | --- | --- |
 | `GET` | `/api/health/` | Sonde de disponibilité : PostgreSQL et Redis. `200` si tout répond, `503` sinon. |
 | `GET` | `/api/system/status/` | État global : version, heure serveur, fuseau, contrôles PostgreSQL et Redis. |
+| `GET` | `/api/system/opensky/` | Configuration OpenSky et dernier quota connu. Aucun secret n'est renvoyé. |
 | `GET` | `/api/sites/` | Liste des sites non archivés. |
 | `POST` | `/api/sites/` | Création d'un site. |
 | `GET` | `/api/sites/{id}/` | Détail d'un site, y compris archivé. |
@@ -96,13 +97,36 @@ Codes d'erreur :
 Le service applique la politique du fournisseur : User-Agent explicite,
 cache, et aucune autocomplétion.
 
+### OpenSky
+
+```http
+GET /api/system/opensky/
+```
+
+```json
+{
+  "configured": true,
+  "base_url": "https://opensky-network.org/api",
+  "quota": {
+    "remaining": 3999,
+    "retry_after_seconds": null,
+    "observed_at": "2026-01-01T12:00:00+00:00"
+  },
+  "last_error": null
+}
+```
+
+`configured` vaut `false` si `OPENSKY_CLIENT_ID` ou `OPENSKY_CLIENT_SECRET` est
+vide ; dans ce cas aucune requête n'est émise. `quota` vaut `null` tant qu'aucune
+requête OpenSky n'a été effectuée par le processus courant.
+
 ## Endpoints prévus
 
 - `GET /api/sites/{id}/statistics/`, `GET /api/sites/{id}/passages/` ;
 - `GET /api/passages/`, `GET /api/passages/{id}/`, `GET /api/passages/{id}/positions/` ;
 - `GET /api/aircraft/`, `GET /api/aircraft/{icao24}/`,
   `GET /api/aircraft/{icao24}/passages/` ;
-- `GET /api/system/collector/`, `GET /api/system/opensky/`.
+- `GET /api/system/collector/` (phase 4).
 
 Ils seront ajoutés aux phases 3 à 6, avec validation des filtres et erreurs
 structurées.

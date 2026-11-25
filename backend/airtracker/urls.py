@@ -7,4 +7,5 @@ urlpatterns = [
     path("admin/", admin.site.urls),
     path("api/", include("apps.system.urls")),
     path("api/", include("apps.sites.urls")),
+    path("api/", include("apps.opensky.urls")),
 ]

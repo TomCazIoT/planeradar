@@ -21,18 +21,32 @@ PostgreSQL aléatoires. Les autres variables sont à ajuster manuellement.
 | `TIME_ZONE` | `Europe/Paris` | Fuseau d'affichage et d'exécution. |
 | `AIRTRACKER_PORT` | `8080` | Port HTTP publié par Nginx sur l'hôte. |
 
-### Collecte (phases 3 à 5)
+### OpenSky Network (phase 3)
 
 | Variable | Défaut | Description |
 | --- | --- | --- |
-| `OPENSKY_CLIENT_ID` | vide | Identifiant du compte OpenSky. |
-| `OPENSKY_CLIENT_SECRET` | vide | Secret du compte OpenSky. Ne jamais versionner. |
+| `OPENSKY_BASE_URL` | `https://opensky-network.org/api` | URL de base de l'API REST. |
+| `OPENSKY_TOKEN_URL` | `https://auth.opensky-network.org/.../token` | Endpoint OAuth2 client-credentials. |
+| `OPENSKY_CLIENT_ID` | vide | Identifiant du client API OpenSky. |
+| `OPENSKY_CLIENT_SECRET` | vide | Secret du client API OpenSky. Ne jamais versionner. |
+| `OPENSKY_TIMEOUT` | `10` | Délai maximal d'une requête, en secondes. |
+| `OPENSKY_MAX_RETRIES` | `3` | Nombre de tentatives sur erreur réseau ou 5xx. |
+
+OpenSky utilise exclusivement le flux OAuth2 client-credentials. Les jetons
+expirent après 30 minutes ; un HTTP 401 provoque un renouvellement puis une
+nouvelle tentative. Les quotas sont lus dans l'en-tête
+`X-Rate-Limit-Remaining` ; un HTTP 429 expose `X-Rate-Limit-Retry-After-Seconds`.
+
+Sans identifiants, le client est marqué non configuré et aucune requête n'est
+émise. Le diagnostic est disponible via `GET /api/system/opensky/`.
+
+### Collecte (phases 4 à 5)
+
+| Variable | Défaut | Description |
+| --- | --- | --- |
 | `COLLECTION_INTERVAL` | `60` | Intervalle cible de collecte en secondes. |
 | `DEFAULT_RADIUS_M` | `1000` | Rayon par défaut des nouveaux sites, en mètres. |
 | `POSITION_RETENTION_DAYS` | `90` | Rétention des positions de passage. |
-
-Les modalités d'authentification et les quotas OpenSky doivent être vérifiés
-dans la documentation officielle au moment de l'implémentation du client.
 
 ### Géocodage
 

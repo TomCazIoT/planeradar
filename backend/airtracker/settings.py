@@ -61,6 +61,7 @@ INSTALLED_APPS = [
     "rest_framework",
     "apps.system",
     "apps.sites",
+    "apps.opensky",
 ]
 
 MIDDLEWARE = [
@@ -153,6 +154,17 @@ GEOCODER_USER_AGENT = os.environ.get(
 )
 GEOCODER_TIMEOUT = env_int("GEOCODER_TIMEOUT", 5)
 GEOCODER_CACHE_TIMEOUT = env_int("GEOCODER_CACHE_TIMEOUT", 86400)
+
+# OpenSky Network
+OPENSKY_BASE_URL = os.environ.get("OPENSKY_BASE_URL", "https://opensky-network.org/api")
+OPENSKY_TOKEN_URL = os.environ.get(
+    "OPENSKY_TOKEN_URL",
+    "https://auth.opensky-network.org/auth/realms/opensky-network/protocol/openid-connect/token",
+)
+OPENSKY_CLIENT_ID = os.environ.get("OPENSKY_CLIENT_ID", "")
+OPENSKY_CLIENT_SECRET = os.environ.get("OPENSKY_CLIENT_SECRET", "")
+OPENSKY_TIMEOUT = env_int("OPENSKY_TIMEOUT", 10)
+OPENSKY_MAX_RETRIES = env_int("OPENSKY_MAX_RETRIES", 3)
 
 CELERY_BROKER_URL = os.environ.get("CELERY_BROKER_URL", "redis://redis:6379/1")
 CELERY_RESULT_BACKEND = os.environ.get("CELERY_RESULT_BACKEND", "redis://redis:6379/2")

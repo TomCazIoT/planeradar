@@ -113,5 +113,9 @@ Phase 2 (gestion des sites) terminée : modèle PostGIS, API CRUD avec
 archivage logique, géocodage Nominatim, écran de gestion et carte des sites
 avec leurs rayons.
 
-Phases suivantes : client OpenSky, collecte mutualisée, moteur de détection,
-interface de consultation, stabilisation Raspberry Pi.
+Phase 3 (client OpenSky) terminée : client HTTP isolé, authentification
+OAuth2 client-credentials, gestion des quotas et des erreurs HTTP, normalisation
+des états d'aéronefs, diagnostic `/api/system/opensky/`.
+
+Phases suivantes : collecte mutualisée, moteur de détection, interface de
+consultation, stabilisation Raspberry Pi.
