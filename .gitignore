@@ -221,3 +221,13 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# AirTracker
+node_modules/
+frontend/dist/
+frontend/coverage/
+backend/staticfiles/
+backend/media/
+backups/
+.env
+

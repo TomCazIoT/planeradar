@@ -1,0 +1,113 @@
+# AirTracker
+
+Application web auto-hébergée de suivi des aéronefs passant près de sites
+configurables, à partir des données OpenSky Network.
+
+Ce dépôt contient le socle technique du MVP (phase 1 du cahier des charges).
+Les fonctionnalités métier sont ajoutées progressivement, phase par phase.
+
+## Pile technique
+
+| Couche | Technologie |
+| --- | --- |
+| Frontend | React 19 + TypeScript + Vite |
+| Cartographie | Leaflet (prévu phase 2/6) |
+| Backend | Python 3.13 + Django 5.2 LTS + Django REST Framework |
+| Collecte | Python + Celery (phase 3/4) |
+| Planification | Celery Beat |
+| Broker / cache | Redis 8 |
+| Base de données | PostgreSQL 17 + PostGIS 3.7 |
+| Reverse proxy | Nginx |
+| Déploiement | Docker Compose (amd64 et arm64) |
+
+## Démarrage rapide
+
+Prérequis : Docker Engine 24+ et le plugin Docker Compose v2.
+
+```sh
+make up
+```
+
+La commande crée un fichier `.env` avec des secrets aléatoires, construit les
+images et démarre tous les services. L'application est ensuite accessible sur :
+
+- <http://localhost:8080> : interface web
+- <http://localhost:8080/api/system/status/> : état du service
+- <http://localhost:8080/api/health/> : sonde de disponibilité
+- <http://localhost:8080/admin/> : administration Django
+
+Pour changer le port, modifier `AIRTRACKER_PORT` dans `.env` puis relancer
+`make up`.
+
+### Compte administrateur
+
+```sh
+docker compose exec backend python manage.py createsuperuser
+```
+
+## Commandes utiles
+
+```sh
+make help             # liste des commandes
+make ps               # état des services
+make logs             # journaux en direct
+make down             # arrêt sans perte de données
+make migrate          # migrations Django
+make test-backend     # tests backend dans les conteneurs
+make test-frontend    # tests frontend (Node 24 requis)
+make check            # lint + tests backend et frontend
+```
+
+`make down` conserve les volumes PostgreSQL et Redis. La suppression des
+données se fait avec `docker compose down -v` : opération irréversible à
+n'utiliser qu'en connaissance de cause.
+
+## Structure du dépôt
+
+```text
+backend/            API Django, application Celery, tests
+frontend/           Application React + TypeScript
+docker/db/          Image PostgreSQL + PostGIS compatible ARM64
+docker/nginx/       Configuration du reverse proxy
+docs/               Architecture, configuration et exploitation
+docker-compose.yml  Définition des services
+Makefile            Commandes de développement et d'exploitation
+```
+
+## Services Docker
+
+- `nginx` : point d'entrée HTTP, sert l'interface et relaie `/api/` et `/admin/`.
+- `frontend` : build React servi par Nginx.
+- `backend` : API Django via Gunicorn.
+- `collector` : worker Celery dédié à la collecte OpenSky (file `collector`).
+- `worker` : worker Celery des traitements et de la détection.
+- `scheduler` : Celery Beat.
+- `db` : PostgreSQL + PostGIS, sans port publié.
+- `redis` : broker Celery et cache, sans port publié.
+
+PostgreSQL et Redis ne sont accessibles que sur le réseau Docker interne.
+Seul Nginx publie un port.
+
+## Configuration
+
+Toutes les variables sont documentées dans [docs/configuration.md](docs/configuration.md).
+Le fichier `.env.example` sert de modèle et ne contient aucun secret.
+
+## Documentation
+
+- [Architecture](docs/architecture.md)
+- [API](docs/api.md)
+- [Configuration](docs/configuration.md)
+- [Exploitation et diagnostic](docs/exploitation.md)
+- [Cahier des charges](fonctions/AirTracker_Cahier_des_charges_MVP.md)
+- [Direction artistique](DESIGN.md)
+- [Règles de développement](AGENTS.md)
+
+## État du projet
+
+Phase 1 (socle technique) terminée : tous les services démarrent, l'API
+expose les diagnostics, l'interface affiche l'état du service, les tests et
+le linting sont en place.
+
+Phases suivantes : gestion des sites, client OpenSky, collecte mutualisée,
+moteur de détection, interface de consultation, stabilisation Raspberry Pi.

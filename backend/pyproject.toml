@@ -1,0 +1,46 @@
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "airtracker.settings"
+pythonpath = ["."]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+addopts = "-ra --strict-markers"
+markers = [
+    "integration: test nécessitant les services PostgreSQL et Redis",
+]
+
+[tool.coverage.run]
+source = ["airtracker", "apps"]
+omit = ["*/migrations/*", "*/tests/*"]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+
+[tool.ruff]
+target-version = "py313"
+line-length = 100
+src = ["airtracker", "apps", "tests"]
+
+[tool.ruff.lint]
+select = [
+    "E",   # pycodestyle
+    "F",   # pyflakes
+    "I",   # isort
+    "B",   # bugbear
+    "UP",  # pyupgrade
+    "DJ",  # flake8-django
+    "SIM", # simplify
+]
+ignore = [
+    "B008", # appels de fonction dans les valeurs par défaut (idiome Django)
+]
+
+[tool.ruff.lint.per-file-ignores]
+"*/migrations/*.py" = ["E501"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["airtracker", "apps", "tests"]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
