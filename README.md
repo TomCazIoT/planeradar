@@ -11,7 +11,7 @@ Les fonctionnalités métier sont ajoutées progressivement, phase par phase.
 | Couche | Technologie |
 | --- | --- |
 | Frontend | React 19 + TypeScript + Vite |
-| Cartographie | Leaflet (prévu phase 2/6) |
+| Cartographie | Leaflet + react-leaflet |
 | Backend | Python 3.13 + Django 5.2 LTS + Django REST Framework |
 | Collecte | Python + Celery (phase 3/4) |
 | Planification | Celery Beat |
@@ -109,5 +109,9 @@ Phase 1 (socle technique) terminée : tous les services démarrent, l'API
 expose les diagnostics, l'interface affiche l'état du service, les tests et
 le linting sont en place.
 
-Phases suivantes : gestion des sites, client OpenSky, collecte mutualisée,
-moteur de détection, interface de consultation, stabilisation Raspberry Pi.
+Phase 2 (gestion des sites) terminée : modèle PostGIS, API CRUD avec
+archivage logique, géocodage Nominatim, écran de gestion et carte des sites
+avec leurs rayons.
+
+Phases suivantes : client OpenSky, collecte mutualisée, moteur de détection,
+interface de consultation, stabilisation Raspberry Pi.

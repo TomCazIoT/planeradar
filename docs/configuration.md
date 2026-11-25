@@ -34,6 +34,38 @@ PostgreSQL aléatoires. Les autres variables sont à ajuster manuellement.
 Les modalités d'authentification et les quotas OpenSky doivent être vérifiés
 dans la documentation officielle au moment de l'implémentation du client.
 
+### Géocodage
+
+| Variable | Défaut | Description |
+| --- | --- | --- |
+| `GEOCODER_URL` | `https://nominatim.openstreetmap.org` | URL de base du fournisseur. |
+| `GEOCODER_USER_AGENT` | `AirTracker/0.1 (self-hosted application)` | User-Agent envoyé au fournisseur. Doit identifier l'application. |
+| `GEOCODER_TIMEOUT` | `5` | Délai maximal d'une requête, en secondes. |
+| `GEOCODER_CACHE_TIMEOUT` | `86400` | Durée du cache des résultats, en secondes. |
+
+Le fournisseur par défaut est Nominatim. Sa politique d'utilisation impose un
+User-Agent identifiable, au plus une requête par seconde, la mise en cache et
+l'absence d'autocomplétion. Ces règles sont appliquées par le service de
+géocodage. Une recherche ne part que sur action explicite de l'utilisateur.
+
+Pour un usage intensif ou professionnel, configurer une instance Nominatim
+dédiée ou un autre fournisseur compatible, et vérifier ses conditions
+d'utilisation. Remplacer `GEOCODER_URL` ne demande aucune modification de code.
+
+### Cartographie
+
+| Variable | Défaut | Description |
+| --- | --- | --- |
+| `VITE_TILE_URL` | tuiles OpenStreetMap | Gabarit d'URL des tuiles. |
+| `VITE_TILE_ATTRIBUTION` | attribution OpenStreetMap | Mention d'attribution affichée sur la carte. |
+
+Ces variables sont intégrées au build du frontend : après modification,
+reconstruire l'image avec `docker compose build frontend` puis relancer.
+
+Les serveurs publics de tuiles OpenStreetMap ne sont pas une infrastructure
+garantie. Pour un usage durable, prévoir un fournisseur de tuiles adapté et
+respecter ses conditions.
+
 ### PostgreSQL / PostGIS
 
 | Variable | Défaut | Description |

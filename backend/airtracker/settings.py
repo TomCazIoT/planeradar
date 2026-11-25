@@ -60,6 +60,7 @@ INSTALLED_APPS = [
     "django.contrib.gis",
     "rest_framework",
     "apps.system",
+    "apps.sites",
 ]
 
 MIDDLEWARE = [
@@ -138,9 +139,20 @@ REST_FRAMEWORK = {
         "rest_framework.renderers.JSONRenderer",
         *(["rest_framework.renderers.BrowsableAPIRenderer"] if DEBUG else []),
     ],
-    "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
+    "DEFAULT_PAGINATION_CLASS": "airtracker.pagination.StandardResultsSetPagination",
     "PAGE_SIZE": 25,
 }
+
+# Géocodage
+# Fournisseur explicite : Nominatim. La politique d'utilisation impose un
+# User-Agent identifiant l'application, au plus une requête par seconde et la
+# mise en cache des résultats. Ces règles sont appliquées dans le service.
+GEOCODER_URL = os.environ.get("GEOCODER_URL", "https://nominatim.openstreetmap.org")
+GEOCODER_USER_AGENT = os.environ.get(
+    "GEOCODER_USER_AGENT", "AirTracker/0.1 (self-hosted application)"
+)
+GEOCODER_TIMEOUT = env_int("GEOCODER_TIMEOUT", 5)
+GEOCODER_CACHE_TIMEOUT = env_int("GEOCODER_CACHE_TIMEOUT", 86400)
 
 CELERY_BROKER_URL = os.environ.get("CELERY_BROKER_URL", "redis://redis:6379/1")
 CELERY_RESULT_BACKEND = os.environ.get("CELERY_RESULT_BACKEND", "redis://redis:6379/2")

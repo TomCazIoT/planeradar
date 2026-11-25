@@ -1,42 +1,108 @@
 # API
 
-Préfixe : `/api/`. Les réponses sont en JSON. Les listes seront paginées
-(page par défaut : 25 éléments) dès l'ajout des endpoints métier.
+Préfixe : `/api/`. Les réponses sont en JSON. Les listes sont paginées
+(`page_size` jusqu'à 100, 25 par défaut).
 
-## Endpoints disponibles (phase 1)
+## Endpoints disponibles
 
 | Méthode | Endpoint | Description |
 | --- | --- | --- |
 | `GET` | `/api/health/` | Sonde de disponibilité : PostgreSQL et Redis. `200` si tout répond, `503` sinon. |
 | `GET` | `/api/system/status/` | État global : version, heure serveur, fuseau, contrôles PostgreSQL et Redis. |
+| `GET` | `/api/sites/` | Liste des sites non archivés. |
+| `POST` | `/api/sites/` | Création d'un site. |
+| `GET` | `/api/sites/{id}/` | Détail d'un site, y compris archivé. |
+| `PATCH` | `/api/sites/{id}/` | Modification partielle. |
+| `DELETE` | `/api/sites/{id}/` | Archivage logique. Réponse `204`. |
+| `POST` | `/api/geocoding/search/` | Recherche explicite d'adresses. |
 
-Exemple de réponse de `/api/system/status/` :
+### Sites
+
+Filtres de liste :
+
+- `is_active` : `true` ou `false` ;
+- `include_archived` : `true` pour inclure les sites archivés ;
+- `ordering` : `name`, `-name`, `created_at` ou `-created_at` ;
+- `page_size` : 1 à 100.
+
+Création :
 
 ```json
 {
-  "status": "ok",
-  "version": "0.1.0",
-  "server_time": "2026-11-25T13:17:01.419753+00:00",
-  "timezone": "Europe/Paris",
-  "checks": {
-    "database": "ok",
-    "cache": "ok"
-  }
+  "name": "Domicile",
+  "address": "Adresse saisie par l'utilisateur",
+  "latitude": 44.806,
+  "longitude": -0.59,
+  "radius_m": 1000,
+  "is_active": true
 }
 ```
 
-En cas d'échec, `status` vaut `degraded` et le code HTTP est `503`.
+Réponse :
+
+```json
+{
+  "id": 1,
+  "name": "Domicile",
+  "address": "Adresse saisie par l'utilisateur",
+  "latitude": 44.806,
+  "longitude": -0.59,
+  "radius_m": 1000,
+  "is_active": true,
+  "archived_at": null,
+  "created_at": "2026-11-25T12:00:00+00:00",
+  "updated_at": "2026-11-25T12:00:00+00:00"
+}
+```
+
+Règles :
+
+- `latitude` et `longitude` sont obligatoires ensemble à la création ;
+- une modification partielle ne peut pas fournir une seule des deux
+  coordonnées ;
+- `radius_m` doit être un entier supérieur ou égal à 1 ;
+- `DELETE` archive le site (`archived_at`, `is_active=false`) sans supprimer
+  son historique ;
+- les sites archivés restent consultables en détail mais sont exclus de la
+  liste par défaut.
+
+### Géocodage
+
+```http
+POST /api/geocoding/search/
+Content-Type: application/json
+
+{"query": "1 rue de Test, Bordeaux"}
+```
+
+```json
+{
+  "results": [
+    {
+      "label": "1 Rue de Test, 33000 Bordeaux, France",
+      "latitude": 44.806,
+      "longitude": -0.59
+    }
+  ]
+}
+```
+
+Codes d'erreur :
+
+- `400` : requête courte ou refusée par le fournisseur ;
+- `429` : limite de fréquence atteinte (au plus une recherche par seconde) ;
+- `502` : fournisseur injoignable ou réponse illisible.
+
+Le service applique la politique du fournisseur : User-Agent explicite,
+cache, et aucune autocomplétion.
 
 ## Endpoints prévus
 
-Les contrats détaillés figurent dans le cahier des charges, section 8 :
-
-- `GET/POST /api/sites/`, `GET/PATCH/DELETE /api/sites/{id}/` ;
 - `GET /api/sites/{id}/statistics/`, `GET /api/sites/{id}/passages/` ;
 - `GET /api/passages/`, `GET /api/passages/{id}/`, `GET /api/passages/{id}/positions/` ;
 - `GET /api/aircraft/`, `GET /api/aircraft/{icao24}/`,
   `GET /api/aircraft/{icao24}/passages/` ;
 - `GET /api/system/collector/`, `GET /api/system/opensky/`.
 
-Ils seront ajoutés aux phases 2 à 6, avec validation des filtres et erreurs
+Ils seront ajoutés aux phases 3 à 6, avec validation des filtres et erreurs
 structurées.

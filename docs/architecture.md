@@ -55,17 +55,41 @@ backend/
 ├── airtracker/
 │   ├── settings.py      Configuration par variables d'environnement
 │   ├── urls.py          Routage racine (/api/, /admin/)
+│   ├── pagination.py    Pagination commune de l'API
 │   ├── celery.py        Application Celery
 │   └── wsgi.py
 ├── apps/
-│   └── system/          Diagnostics : /api/health/, /api/system/status/
+│   ├── system/          Diagnostics : /api/health/, /api/system/status/
+│   └── sites/           Sites, API CRUD, géocodage
 ├── tests/               Tests pytest
 ├── entrypoint.sh        Attente PostgreSQL, migrations, collectstatic
 └── Dockerfile
 ```
 
-Les applications métier (`sites`, `aircraft`, `passages`) seront ajoutées
-aux phases 2 et 5, avec leurs propres modèles, services et tests.
+### Application `sites`
+
+- `models.py` : modèle `Site` PostGIS, archivage logique, contraintes.
+- `serializers.py` : coordonnées exposées à plat (`latitude`, `longitude`).
+- `views.py` : CRUD, filtres, archivage, endpoint de géocodage.
+- `geocoding.py` : client Nominatim isolé, cache et limite de fréquence.
+
+Les prochaines applications métier (`aircraft`, `passages`) seront ajoutées
+aux phases 3 à 5, avec leurs propres modèles, services et tests.
+
+### Modèle `Site`
+
+| Champ | Type | Remarque |
+| --- | --- | --- |
+| `name` | texte (120) | Nom libre. |
+| `address` | texte (255) | Adresse saisie. |
+| `location` | `PointField` géographique, SRID 4326 | Index spatial GiST automatique. |
+| `radius_m` | entier positif | Contrainte `> 0`. |
+| `is_active` | booléen | Seuls les sites actifs seront collectés. |
+| `archived_at` | date/heure nullable | Archivage logique, historique conservé. |
+| `created_at`, `updated_at` | dates automatiques | Traçabilité. |
+
+Les distances métriques utiliseront le type `geography` de PostGIS, adapté
+aux calculs en mètres. Le rayon reste stocké séparément en mètres.
 
 ### File d'attente Celery
 
@@ -97,6 +121,22 @@ l'extension PostGIS en amont de la phase 2.
    de healthcheck Docker.
 6. **API versionnée par préfixe `/api/`** : les futurs endpoints du cahier
    des charges s'y ajouteront sans casser le routage Nginx.
+
+## Choix techniques de la phase 2
+
+1. **Archivage logique** : `DELETE` renseigne `archived_at` et désactive le
+   site. Les passages historiques restent rattachables au site.
+2. **Géocodage explicite** : Nominatim est appelé uniquement sur action de
+   l'utilisateur, avec User-Agent, cache et limite d'une requête par seconde.
+   Le fournisseur est remplaçable par configuration.
+3. **Coordonnées à plat dans l'API** : le client React n'a pas besoin de
+   connaître le format GeoJSON ou PostGIS. La conversion est faite par le
+   serializer.
+4. **Carte en lecture et sélecteur de position séparés** : la carte de liste
+   affiche tous les sites ; le sélecteur du formulaire permet un ajustement
+   précis par clic ou glisser-déposer.
+5. **Tuiles configurables au build** : changer de fournisseur de tuiles ne
+   demande aucune réécriture des composants.
 7. **Pas de dépendance cartographique avant la carte** : Leaflet sera ajouté
    lors de l'implémentation de la carte, afin d'éviter du code mort.
 

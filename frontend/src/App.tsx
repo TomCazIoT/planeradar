@@ -4,6 +4,7 @@ import AppShell from "./components/AppShell";
 import DashboardPage from "./pages/DashboardPage";
 import NotFoundPage from "./pages/NotFoundPage";
 import PlaceholderPage from "./pages/PlaceholderPage";
+import SitesPage from "./pages/SitesPage";
 
 export default function App() {
   return (
@@ -11,15 +12,7 @@ export default function App() {
       <AppShell>
         <Routes>
           <Route path="/" element={<DashboardPage />} />
-          <Route
-            path="/sites"
-            element={
-              <PlaceholderPage
-                title="Sites"
-                description="Créez et gérez les lieux dont vous souhaitez surveiller le ciel."
-              />
-            }
-          />
+          <Route path="/sites" element={<SitesPage />} />
           <Route
             path="/surveillance"
             element={

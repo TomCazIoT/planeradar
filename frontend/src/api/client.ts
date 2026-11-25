@@ -1,39 +1,101 @@
+export type ApiFieldErrors = Record<string, string[]>;
+
 export class ApiError extends Error {
   readonly status?: number;
+  readonly fieldErrors?: ApiFieldErrors;
 
-  constructor(message: string, status?: number) {
+  constructor(message: string, options: { status?: number; fieldErrors?: ApiFieldErrors } = {}) {
     super(message);
     this.name = "ApiError";
-    this.status = status;
+    this.status = options.status;
+    this.fieldErrors = options.fieldErrors;
   }
 }
 
+type HttpMethod = "GET" | "POST" | "PATCH" | "DELETE";
+
+export interface ApiRequestOptions {
+  method?: HttpMethod;
+  body?: unknown;
+  signal?: AbortSignal;
+}
+
+async function buildHttpError(response: Response): Promise<ApiError> {
+  let payload: unknown;
+
+  try {
+    payload = await response.json();
+  } catch {
+    payload = null;
+  }
+
+  if (payload && typeof payload === "object") {
+    const record = payload as Record<string, unknown>;
+
+    if (typeof record.detail === "string") {
+      return new ApiError(record.detail, { status: response.status });
+    }
+
+    const fieldErrors: ApiFieldErrors = {};
+    for (const [field, value] of Object.entries(record)) {
+      if (Array.isArray(value)) {
+        fieldErrors[field] = value.map(String);
+      } else if (typeof value === "string") {
+        fieldErrors[field] = [value];
+      }
+    }
+
+    const firstMessage = Object.values(fieldErrors)[0]?.[0];
+    if (firstMessage) {
+      return new ApiError(firstMessage, { status: response.status, fieldErrors });
+    }
+  }
+
+  return new ApiError(`Le service a renvoyé une erreur (${response.status}).`, {
+    status: response.status,
+  });
+}
+
 /**
- * Effectue une requête GET JSON vers l'API AirTracker.
+ * Effectue une requête JSON vers l'API AirTracker.
  * Les erreurs réseau et HTTP sont converties en messages compréhensibles.
  */
-export async function apiGet<T>(path: string, signal?: AbortSignal): Promise<T> {
+export async function apiRequest<T>(path: string, options: ApiRequestOptions = {}): Promise<T> {
+  const { method = "GET", body, signal } = options;
   let response: Response;
 
   try {
     response = await fetch(path, {
-      headers: { Accept: "application/json" },
+      method,
+      headers: {
+        Accept: "application/json",
+        ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+      },
+      body: body === undefined ? undefined : JSON.stringify(body),
       signal,
     });
   } catch (error) {
-    if (error instanceof DOMException && error.name === "AbortError") {
+    if (error instanceof Error && error.name === "AbortError") {
       throw error;
     }
     throw new ApiError("Le service ne répond pas. Vérifiez que l'application est démarrée.");
   }
 
   if (!response.ok) {
-    throw new ApiError(`Le service a renvoyé une erreur (${response.status}).`, response.status);
+    throw await buildHttpError(response);
+  }
+
+  if (response.status === 204) {
+    return undefined as T;
   }
 
   try {
     return (await response.json()) as T;
   } catch {
-    throw new ApiError("La réponse du service est illisible.");
+    throw new ApiError("La réponse du service est illisible.", { status: response.status });
   }
+}
+
+export function apiGet<T>(path: string, signal?: AbortSignal): Promise<T> {
+  return apiRequest<T>(path, { signal });
 }

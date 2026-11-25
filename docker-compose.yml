@@ -152,6 +152,9 @@ services:
   frontend:
     build:
       context: ./frontend
+      args:
+        VITE_TILE_URL: ${VITE_TILE_URL:-}
+        VITE_TILE_ATTRIBUTION: ${VITE_TILE_ATTRIBUTION:-}
     networks:
       - edge
     restart: unless-stopped
