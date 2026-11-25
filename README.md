@@ -117,5 +117,9 @@ Phase 3 (client OpenSky) terminée : client HTTP isolé, authentification
 OAuth2 client-credentials, gestion des quotas et des erreurs HTTP, normalisation
 des états d'aéronefs, diagnostic `/api/system/opensky/`.
 
-Phases suivantes : collecte mutualisée, moteur de détection, interface de
-consultation, stabilisation Raspberry Pi.
+Phase 4 (collecte mutualisée) terminée : regroupement géographique des sites,
+exécution planifiée via Celery Beat, déduplication des aéronefs, diagnostic
+`/api/system/collector/`, gestion résiliente des erreurs OpenSky.
+
+Phases suivantes : moteur de détection, interface de consultation,
+stabilisation Raspberry Pi.

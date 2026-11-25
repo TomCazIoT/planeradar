@@ -62,6 +62,7 @@ INSTALLED_APPS = [
     "apps.system",
     "apps.sites",
     "apps.opensky",
+    "apps.collector",
 ]
 
 MIDDLEWARE = [
@@ -166,6 +167,8 @@ OPENSKY_CLIENT_SECRET = os.environ.get("OPENSKY_CLIENT_SECRET", "")
 OPENSKY_TIMEOUT = env_int("OPENSKY_TIMEOUT", 10)
 OPENSKY_MAX_RETRIES = env_int("OPENSKY_MAX_RETRIES", 3)
 
+COLLECTION_INTERVAL = env_int("COLLECTION_INTERVAL", 60)
+
 CELERY_BROKER_URL = os.environ.get("CELERY_BROKER_URL", "redis://redis:6379/1")
 CELERY_RESULT_BACKEND = os.environ.get("CELERY_RESULT_BACKEND", "redis://redis:6379/2")
 CELERY_TASK_ACKS_LATE = True
@@ -174,6 +177,12 @@ CELERY_TASK_SOFT_TIME_LIMIT = 240
 CELERY_WORKER_PREFETCH_MULTIPLIER = 1
 CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
 CELERY_TIMEZONE = TIME_ZONE
+CELERY_BEAT_SCHEDULE = {
+    "collector-run-collection": {
+        "task": "collector.run_collection",
+        "schedule": COLLECTION_INTERVAL,
+    },
+}
 
 LOG_LEVEL = os.environ.get("DJANGO_LOG_LEVEL", "INFO")
 LOGGING = {

@@ -61,7 +61,8 @@ backend/
 ├── apps/
 │   ├── system/          Diagnostics : /api/health/, /api/system/status/
 │   ├── sites/           Sites, API CRUD, géocodage
-│   └── opensky/         Client HTTP OpenSky, normalisation, diagnostic
+│   ├── opensky/         Client HTTP OpenSky, normalisation, diagnostic
+│   └── collector/       Collecte mutualisée, regroupement, suivi des runs
 ├── tests/               Tests pytest
 ├── entrypoint.sh        Attente PostgreSQL, migrations, collectstatic
 └── Dockerfile
@@ -81,6 +82,13 @@ backend/
   normalisation des vecteurs d'état et conversion des horodatages.
 - `client.py` : client HTTP, jeton OAuth2, retry/backoff, quotas, singleton.
 - `views.py` : diagnostic `GET /api/system/opensky/`.
+
+### Application `collector`
+
+- `models.py` : `CollectionRun`, suivi des exécutions.
+- `services.py` : regroupement géographique, déduplication, orchestration.
+- `tasks.py` : tâche Celery `collector.run_collection`.
+- `views.py` : diagnostic `GET /api/system/collector/`.
 
 Les prochaines applications métier (`aircraft`, `passages`) seront ajoutées
 aux phases 3 à 5, avec leurs propres modèles, services et tests.
