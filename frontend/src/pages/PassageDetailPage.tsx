@@ -160,7 +160,7 @@ export default function PassageDetailPage() {
           <h2 id="trajectory-title">Trajectoire</h2>
         </div>
         <div className="map-wrapper">
-          <MapContainer center={center} zoom={12} className="map" scrollWheelZoom={false}>
+          <MapContainer center={center} zoom={12} className="map" scrollWheelZoom={true}>
             <TileLayer url={TILE_URL} attribution={TILE_ATTRIBUTION} />
             {polyline.length > 1 && (
               <Polyline positions={polyline} pathOptions={{ color: "#477FCE", weight: 3 }} />

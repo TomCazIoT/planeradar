@@ -85,7 +85,7 @@ export default function SitesMap({ sites, aircraft, passages, onAircraftClick }:
 
   return (
     <div className="map-wrapper" role="region" aria-label="Carte des sites de surveillance">
-      <MapContainer center={DEFAULT_CENTER} zoom={5} className="map" scrollWheelZoom={false}>
+      <MapContainer center={DEFAULT_CENTER} zoom={5} className="map" scrollWheelZoom={true}>
         <TileLayer url={TILE_URL} attribution={TILE_ATTRIBUTION} />
         {sites.map((site) => (
           <Marker

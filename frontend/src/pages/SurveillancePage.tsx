@@ -14,9 +14,12 @@ export default function SurveillancePage() {
   const [aircraft, setAircraft] = useState<AircraftMarkerData[]>([]);
 
   useEffect(() => {
-    const controller = new AbortController();
-    fetchPassages({ status: "OPEN" }, controller.signal)
-      .then(async (result) => {
+    let cancelled = false;
+
+    const load = async () => {
+      try {
+        const result = await fetchPassages({ status: "OPEN" });
+        if (cancelled) return;
         setOpenPassages(result.results);
         const positions = await Promise.allSettled(
           result.results.map(async (passage) => {
@@ -33,15 +36,25 @@ export default function SurveillancePage() {
             return marker;
           }),
         );
+        if (cancelled) return;
         setAircraft(
           positions
             .filter((entry): entry is PromiseFulfilledResult<AircraftMarkerData | null> => entry.status === "fulfilled")
             .map((entry) => entry.value)
             .filter((value): value is AircraftMarkerData => value !== null),
         );
-      })
-      .catch(() => undefined);
-    return () => controller.abort();
+      } catch {
+        // Ignorer les erreurs transitoires.
+      }
+    };
+
+    void load();
+    const timer = window.setInterval(() => void load(), 30000);
+
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
   }, []);
 
   return (
