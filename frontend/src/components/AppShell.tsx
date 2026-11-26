@@ -1,4 +1,5 @@
 import {
+  Activity,
   BookOpen,
   LayoutDashboard,
   MapPin,
@@ -18,9 +19,10 @@ interface NavItem {
 
 const NAV_ITEMS: NavItem[] = [
   { to: "/", label: "Tableau de bord", icon: LayoutDashboard },
-  { to: "/sites", label: "Sites", icon: MapPin },
   { to: "/surveillance", label: "Surveillance", icon: Radar },
+  { to: "/sites", label: "Sites", icon: MapPin },
   { to: "/passages", label: "Journal des passages", icon: BookOpen },
+  { to: "/etat-du-service", label: "État du service", icon: Activity },
   { to: "/configuration", label: "Configuration", icon: Settings },
 ];
 

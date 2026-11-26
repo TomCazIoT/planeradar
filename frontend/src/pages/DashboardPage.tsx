@@ -1,28 +1,55 @@
-import { RefreshCw } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 
-import { fetchPassages, type Passage } from "../api/passages";
+import { fetchPassages, fetchPassagePositions, type Passage } from "../api/passages";
+import type { AircraftMarkerData } from "../components/SitesMap";
+import SitesMap from "../components/SitesMap";
 import StatusBadge from "../components/StatusBadge";
 import { useSites } from "../hooks/useSites";
-import { useSystemStatus } from "../hooks/useSystemStatus";
-
-const DATE_FORMATTER = new Intl.DateTimeFormat("fr-FR", {
-  timeZone: "Europe/Paris",
-  dateStyle: "medium",
-  timeStyle: "medium",
-});
 
 export default function DashboardPage() {
-  const { state, reload } = useSystemStatus();
+  const navigate = useNavigate();
   const { state: sitesState } = useSites();
   const sites = sitesState.status === "ready" ? sitesState.sites : [];
   const [passages, setPassages] = useState<Passage[]>([]);
+  const [openPassages, setOpenPassages] = useState<Passage[]>([]);
+  const [aircraft, setAircraft] = useState<AircraftMarkerData[]>([]);
 
   useEffect(() => {
     const controller = new AbortController();
     fetchPassages({}, controller.signal)
       .then((result) => setPassages(result.results.slice(0, 5)))
+      .catch(() => undefined);
+    return () => controller.abort();
+  }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetchPassages({ status: "OPEN" }, controller.signal)
+      .then(async (result) => {
+        setOpenPassages(result.results);
+        const positions = await Promise.allSettled(
+          result.results.map(async (passage) => {
+            const passagePositions = await fetchPassagePositions(passage.id);
+            const last = passagePositions[passagePositions.length - 1];
+            if (!last) return null;
+            const marker: AircraftMarkerData = {
+              id: passage.id,
+              latitude: last.latitude,
+              longitude: last.longitude,
+              label: passage.callsign || passage.icao24,
+              heading: last.heading_deg,
+            };
+            return marker;
+          }),
+        );
+        setAircraft(
+          positions
+            .filter((entry): entry is PromiseFulfilledResult<AircraftMarkerData | null> => entry.status === "fulfilled")
+            .map((entry) => entry.value)
+            .filter((value): value is AircraftMarkerData => value !== null),
+        );
+      })
       .catch(() => undefined);
     return () => controller.abort();
   }, []);
@@ -40,65 +67,18 @@ export default function DashboardPage() {
           <h1>Tableau de bord</h1>
           <p className="page-subtitle">Vue d'ensemble de votre surveillance du ciel.</p>
         </div>
-        <button type="button" className="button button--secondary" onClick={reload}>
-          <RefreshCw size={16} aria-hidden="true" />
-          Actualiser
-        </button>
       </header>
 
-      <section className="card" aria-labelledby="service-status-title">
+      <section className="card" aria-labelledby="surveillance-map-title">
         <div className="card-header">
-          <h2 id="service-status-title">État du service</h2>
-          {state.status === "ready" && (
-            <StatusBadge tone={state.data.status === "ok" ? "positive" : "negative"}>
-              {state.data.status === "ok" ? "Opérationnel" : "Dégradé"}
-            </StatusBadge>
-          )}
+          <h2 id="surveillance-map-title">Carte de surveillance</h2>
         </div>
-
-        {state.status === "loading" && (
-          <p className="muted" role="status">
-            Vérification des services...
-          </p>
-        )}
-
-        {state.status === "error" && (
-          <div className="alert alert--error" role="alert">
-            <p>{state.message}</p>
-            <button type="button" className="button button--secondary" onClick={reload}>
-              Réessayer
-            </button>
-          </div>
-        )}
-
-        {state.status === "ready" && (
-          <>
-            <ul className="check-list">
-              <li>
-                <span>Base de données</span>
-                <StatusBadge tone={state.data.checks.database === "ok" ? "positive" : "negative"}>
-                  {state.data.checks.database === "ok" ? "Disponible" : "Indisponible"}
-                </StatusBadge>
-              </li>
-              <li>
-                <span>Cache et file de tâches</span>
-                <StatusBadge tone={state.data.checks.cache === "ok" ? "positive" : "negative"}>
-                  {state.data.checks.cache === "ok" ? "Disponible" : "Indisponible"}
-                </StatusBadge>
-              </li>
-              <li>
-                <span>Version de l'application</span>
-                <span className="tabular">{state.data.version}</span>
-              </li>
-            </ul>
-            <p className="card-meta">
-              Dernière vérification :{" "}
-              <time dateTime={state.data.server_time}>
-                {DATE_FORMATTER.format(new Date(state.data.server_time))}
-              </time>
-            </p>
-          </>
-        )}
+        <SitesMap
+          sites={sites}
+          aircraft={aircraft}
+          passages={openPassages}
+          onAircraftClick={(id) => navigate(`/passages/${id}`)}
+        />
       </section>
 
       <section className="card" aria-labelledby="latest-passages-title">

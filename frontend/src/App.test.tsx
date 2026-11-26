@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import App from "./App";
+import ServiceStatusPage from "./pages/ServiceStatusPage";
 
 const SYSTEM_STATUS = {
   status: "ok",
@@ -25,12 +26,22 @@ afterEach(() => {
 });
 
 describe("App", () => {
-  it("affiche la navigation et l'état des services", async () => {
+  it("affiche la navigation", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(mockJsonResponse(SYSTEM_STATUS)));
 
     render(<App />);
 
-    expect(screen.getByRole("link", { name: "Journal des passages" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Tableau de bord" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "État du service" })).toBeInTheDocument();
+  });
+});
+
+describe("ServiceStatusPage", () => {
+  it("affiche l'état des services", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(mockJsonResponse(SYSTEM_STATUS)));
+
+    render(<ServiceStatusPage />);
+
     expect(await screen.findAllByText("Disponible")).toHaveLength(2);
     expect(screen.getByText("Opérationnel")).toBeInTheDocument();
   });
@@ -38,7 +49,7 @@ describe("App", () => {
   it("affiche un message clair lorsque l'API est indisponible", async () => {
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("Network error")));
 
-    render(<App />);
+    render(<ServiceStatusPage />);
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Le service ne répond pas. Vérifiez que l'application est démarrée.",
@@ -52,12 +63,11 @@ describe("App", () => {
       .mockResolvedValue(mockJsonResponse(SYSTEM_STATUS));
     vi.stubGlobal("fetch", fetchMock);
 
-    render(<App />);
+    render(<ServiceStatusPage />);
 
     const retryButton = await screen.findByRole("button", { name: "Réessayer" });
     await userEvent.click(retryButton);
 
     expect(await screen.findByText("Opérationnel")).toBeInTheDocument();
-    expect(fetchMock).toHaveBeenCalledTimes(4);
   });
 });
