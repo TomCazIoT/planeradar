@@ -110,6 +110,10 @@ export default function PassageDetailPage() {
             <dd>{STATUS_LABELS[passage.status]}</dd>
           </div>
           <div>
+            <dt>Modèle d'aéronef</dt>
+            <dd>{passage.aircraft_model || "Non renseigné"}</dd>
+          </div>
+          <div>
             <dt>Début</dt>
             <dd>{formatDateTime(passage.started_at)}</dd>
           </div>

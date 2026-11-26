@@ -16,7 +16,7 @@ from apps.tracking.engine import (
     OpenPassage,
     evaluate_observation,
 )
-from apps.tracking.models import Aircraft, AircraftLastState, Passage, Position
+from apps.tracking.models import Aircraft, AircraftLastState, AircraftMetadata, Passage, Position
 
 
 def _to_last_observation(model: AircraftLastState | None, icao24: str) -> LastObservation | None:
@@ -110,6 +110,23 @@ def process_observation(
     if state.callsign and aircraft.callsign != state.callsign:
         aircraft.callsign = state.callsign
         aircraft.save(update_fields=["callsign", "updated_at"])
+
+    if not aircraft.model:
+        metadata = AircraftMetadata.objects.filter(icao24=state.icao24.lower()).first()
+        if metadata is not None:
+            update_fields = []
+            if metadata.registration and aircraft.registration != metadata.registration:
+                aircraft.registration = metadata.registration
+                update_fields.append("registration")
+            if metadata.model and aircraft.model != metadata.model:
+                aircraft.model = metadata.model
+                update_fields.append("model")
+            if metadata.aircraft_type and aircraft.aircraft_type != metadata.aircraft_type:
+                aircraft.aircraft_type = metadata.aircraft_type
+                update_fields.append("aircraft_type")
+            if update_fields:
+                update_fields.append("updated_at")
+                aircraft.save(update_fields=update_fields)
 
     previous_model = AircraftLastState.objects.filter(icao24=state.icao24).first()
     open_passage_model = Passage.objects.filter(

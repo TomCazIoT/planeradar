@@ -12,6 +12,7 @@ class Aircraft(models.Model):
     icao24 = models.CharField("ICAO24", max_length=6, unique=True)
     callsign = models.CharField("indicatif", max_length=8, blank=True)
     registration = models.CharField("immatriculation", max_length=16, blank=True)
+    model = models.CharField("modèle", max_length=128, blank=True)
     aircraft_type = models.CharField("type", max_length=64, blank=True)
     created_at = models.DateTimeField("créé le", auto_now_add=True)
     updated_at = models.DateTimeField("modifié le", auto_now=True)
@@ -103,6 +104,24 @@ class Position(models.Model):
 
     def __str__(self) -> str:
         return f"{self.passage_id} @ {self.observed_at.isoformat()}"
+
+
+class AircraftMetadata(models.Model):
+    """Métadonnées issues de la base aéronefs OpenSky (stockage local)."""
+
+    icao24 = models.CharField("ICAO24", max_length=6, primary_key=True)
+    registration = models.CharField("immatriculation", max_length=16, blank=True)
+    manufacturer = models.CharField("constructeur", max_length=128, blank=True)
+    model = models.CharField("modèle", max_length=128, blank=True)
+    aircraft_type = models.CharField("type", max_length=64, blank=True)
+    updated_at = models.DateTimeField("mis à jour le", auto_now=True)
+
+    class Meta:
+        verbose_name = "métadonnée aéronef"
+        verbose_name_plural = "métadonnées aéronefs"
+
+    def __str__(self) -> str:
+        return f"{self.icao24} {self.model}".strip()
 
 
 class AircraftLastState(models.Model):

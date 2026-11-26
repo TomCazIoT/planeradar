@@ -3,6 +3,8 @@
 import os
 from pathlib import Path
 
+from celery.schedules import crontab
+
 from django.core.exceptions import ImproperlyConfigured
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -182,6 +184,10 @@ CELERY_BEAT_SCHEDULE = {
     "collector-run-collection": {
         "task": "collector.run_collection",
         "schedule": COLLECTION_INTERVAL,
+    },
+    "aircraft-import-metadata": {
+        "task": "aircraft.import_metadata",
+        "schedule": crontab(hour=3, minute=0),
     },
 }
 
