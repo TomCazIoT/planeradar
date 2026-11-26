@@ -27,11 +27,18 @@ afterEach(() => {
 
 describe("App", () => {
   it("affiche la navigation", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(mockJsonResponse(SYSTEM_STATUS)));
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockResolvedValue(
+          mockJsonResponse({ authenticated: true, username: "pilot", csrf_token: "csrf" }),
+        ),
+    );
 
     render(<App />);
 
-    expect(screen.getByRole("link", { name: "Tableau de bord" })).toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: "Tableau de bord" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "État du service" })).toBeInTheDocument();
   });
 });

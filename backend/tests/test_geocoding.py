@@ -120,7 +120,9 @@ def test_empty_query_returns_no_results(monkeypatch: pytest.MonkeyPatch) -> None
     assert search_addresses("   ") == []
 
 
-def test_geocoding_endpoint_returns_results(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_geocoding_endpoint_returns_results(
+    monkeypatch: pytest.MonkeyPatch, authenticated_api_client: APIClient
+) -> None:
     monkeypatch.setattr(
         views,
         "search_addresses",
@@ -133,7 +135,7 @@ def test_geocoding_endpoint_returns_results(monkeypatch: pytest.MonkeyPatch) -> 
         ],
     )
 
-    response = APIClient().post(
+    response = authenticated_api_client.post(
         reverse("geocoding-search"), {"query": "1 rue de Test"}, format="json"
     )
 
@@ -141,8 +143,10 @@ def test_geocoding_endpoint_returns_results(monkeypatch: pytest.MonkeyPatch) -> 
     assert response.json()["results"][0]["label"].startswith("1 rue de Test")
 
 
-def test_geocoding_endpoint_rejects_short_query() -> None:
-    response = APIClient().post(reverse("geocoding-search"), {"query": "ab"}, format="json")
+def test_geocoding_endpoint_rejects_short_query(authenticated_api_client: APIClient) -> None:
+    response = authenticated_api_client.post(
+        reverse("geocoding-search"), {"query": "ab"}, format="json"
+    )
 
     assert response.status_code == 400
     assert "query" in response.json()
@@ -156,14 +160,19 @@ def test_geocoding_endpoint_rejects_short_query() -> None:
     ],
 )
 def test_geocoding_endpoint_maps_service_errors(
-    monkeypatch: pytest.MonkeyPatch, error: Exception, expected_status: int
+    monkeypatch: pytest.MonkeyPatch,
+    error: Exception,
+    expected_status: int,
+    authenticated_api_client: APIClient,
 ) -> None:
     def raise_error(query: str) -> None:
         raise error
 
     monkeypatch.setattr(views, "search_addresses", raise_error)
 
-    response = APIClient().post(reverse("geocoding-search"), {"query": "adresse"}, format="json")
+    response = authenticated_api_client.post(
+        reverse("geocoding-search"), {"query": "adresse"}, format="json"
+    )
 
     assert response.status_code == expected_status
     assert "detail" in response.json()

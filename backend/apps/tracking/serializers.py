@@ -82,6 +82,19 @@ class PassageSerializer(serializers.ModelSerializer):
         return int((obj.ended_at - obj.started_at).total_seconds())
 
 
+class OpenPassageSerializer(PassageSerializer):
+    latest_position = serializers.SerializerMethodField()
+
+    class Meta(PassageSerializer.Meta):
+        fields = PassageSerializer.Meta.fields + ("latest_position",)
+
+    def get_latest_position(self, obj: Passage) -> dict | None:
+        positions = getattr(obj, "latest_positions", [])
+        if not positions:
+            return None
+        return PositionSerializer(positions[0]).data
+
+
 class PassageDetailSerializer(PassageSerializer):
     positions = PositionSerializer(many=True, read_only=True)
 

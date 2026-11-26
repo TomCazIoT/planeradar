@@ -33,6 +33,7 @@ export interface Passage {
   exit_heading: number | null;
   position_count: number;
   duration_seconds: number | null;
+  latest_position?: PassagePosition | null;
   positions?: PassagePosition[];
 }
 
@@ -90,6 +91,11 @@ export async function fetchPassages(
   }
 
   return { count, results: passages };
+}
+
+export async function fetchOpenPassages(signal?: AbortSignal): Promise<Passage[]> {
+  const result = await fetchPassages({ status: "OPEN" }, signal);
+  return result.results;
 }
 
 export function fetchPassage(id: number): Promise<Passage> {

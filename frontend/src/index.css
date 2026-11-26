@@ -102,6 +102,15 @@ button {
   border-right: 1px solid var(--color-border);
 }
 
+.sidebar-footer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: auto;
+  padding: 0 var(--space-2);
+  font-size: 13px;
+}
+
 .brand {
   display: flex;
   align-items: center;
@@ -419,6 +428,49 @@ button {
 
 .field input:focus {
   border-color: var(--color-primary);
+}
+
+.login-page {
+  display: grid;
+  min-height: 100vh;
+  place-items: center;
+  padding: var(--space-5);
+  background:
+    radial-gradient(ellipse at 12% 18%, rgb(66 169 155 / 12%), transparent 34%),
+    radial-gradient(ellipse at 88% 82%, rgb(71 127 206 / 12%), transparent 38%), var(--color-bg);
+}
+
+.login-panel {
+  width: min(100%, 420px);
+  padding: var(--space-6);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-soft);
+}
+
+.login-mark {
+  margin-bottom: var(--space-4);
+}
+
+.login-mark span {
+  width: 14px;
+  height: 14px;
+  border: 2px solid currentcolor;
+  border-radius: 50%;
+}
+
+.login-panel h1 {
+  font-size: 25px;
+}
+
+.login-form {
+  margin-top: var(--space-5);
+}
+
+.login-submit {
+  width: 100%;
+  margin-top: var(--space-2);
 }
 
 .input-row {

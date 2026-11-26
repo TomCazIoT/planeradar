@@ -12,8 +12,8 @@ from apps.opensky.types import QuotaInfo
 
 
 @pytest.fixture
-def api_client() -> APIClient:
-    return APIClient()
+def api_client(authenticated_api_client: APIClient) -> APIClient:
+    return authenticated_api_client
 
 
 def test_opensky_status_unconfigured(

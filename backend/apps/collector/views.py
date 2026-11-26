@@ -13,9 +13,6 @@ from apps.collector.models import CollectionRun
 class CollectorStatusView(APIView):
     """Dernière exécution connue du collecteur."""
 
-    authentication_classes: list = []
-    permission_classes: list = []
-
     def get(self, request: Request) -> Response:
         run = CollectionRun.objects.order_by("-started_at").first()
         if run is None:

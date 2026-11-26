@@ -36,6 +36,10 @@ if [ "${RUN_MIGRATIONS:-0}" = "1" ]; then
   python manage.py migrate --noinput
 fi
 
+if [ "${BOOTSTRAP_ADMIN:-0}" = "1" ]; then
+  python manage.py bootstrap_admin
+fi
+
 if [ "${RUN_COLLECTSTATIC:-0}" = "1" ]; then
   echo "Collecte des fichiers statiques..."
   python manage.py collectstatic --noinput

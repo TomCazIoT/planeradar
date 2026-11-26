@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import timedelta
 
-from django.db.models import Avg, Count, DurationField, ExpressionWrapper, F, Q
+from django.db.models import Avg, Count, DurationField, ExpressionWrapper, F, Prefetch, Q
 from django.utils import timezone as dj_timezone
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
@@ -13,9 +13,10 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.sites.models import Site
-from apps.tracking.models import Aircraft, Passage
+from apps.tracking.models import Aircraft, Passage, Position
 from apps.tracking.serializers import (
     AircraftSerializer,
+    OpenPassageSerializer,
     PassageDetailSerializer,
     PassageSerializer,
     PositionSerializer,
@@ -26,8 +27,6 @@ class PassageViewSet(viewsets.ReadOnlyModelViewSet):
     """Liste et détail des passages."""
 
     serializer_class = PassageSerializer
-    authentication_classes: list = []
-    permission_classes: list = []
 
     def get_queryset(self):
         queryset = Passage.objects.select_related("site", "aircraft").all()
@@ -47,6 +46,14 @@ class PassageViewSet(viewsets.ReadOnlyModelViewSet):
         status_param = self.request.query_params.get("status")
         if status_param:
             queryset = queryset.filter(status=status_param.upper())
+            if status_param.upper() == Passage.STATUS_OPEN:
+                queryset = queryset.prefetch_related(
+                    Prefetch(
+                        "positions",
+                        queryset=Position.objects.order_by("-observed_at")[:1],
+                        to_attr="latest_positions",
+                    )
+                )
 
         date_from = self.request.query_params.get("date_from")
         if date_from:
@@ -89,6 +96,8 @@ class PassageViewSet(viewsets.ReadOnlyModelViewSet):
     def get_serializer_class(self):
         if self.action == "retrieve":
             return PassageDetailSerializer
+        if self.request.query_params.get("status", "").upper() == Passage.STATUS_OPEN:
+            return OpenPassageSerializer
         return PassageSerializer
 
     @action(detail=True, methods=["get"], url_path="positions")
@@ -104,8 +113,6 @@ class AircraftViewSet(viewsets.ReadOnlyModelViewSet):
 
     queryset = Aircraft.objects.all()
     serializer_class = AircraftSerializer
-    authentication_classes: list = []
-    permission_classes: list = []
     lookup_field = "icao24"
 
     def get_queryset(self):
@@ -126,9 +133,6 @@ class AircraftViewSet(viewsets.ReadOnlyModelViewSet):
 class SitePassagesView(APIView):
     """Passages d'un site."""
 
-    authentication_classes: list = []
-    permission_classes: list = []
-
     def get(self, request: Request, site_id: int) -> Response:
         try:
             Site.objects.get(id=site_id)
@@ -141,9 +145,6 @@ class SitePassagesView(APIView):
 
 class SiteStatisticsView(APIView):
     """Statistiques de base d'un site."""
-
-    authentication_classes: list = []
-    permission_classes: list = []
 
     def get(self, request: Request, site_id: int) -> Response:
         try:

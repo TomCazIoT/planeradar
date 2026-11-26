@@ -10,17 +10,11 @@ from django.core.management.base import BaseCommand
 
 from apps.tracking.models import Aircraft, AircraftMetadata
 
-
-OPENSKY_AIRCRAFT_DB_URL = (
-    "https://opensky-network.org/datasets/metadata/aircraftDatabase.csv"
-)
+OPENSKY_AIRCRAFT_DB_URL = "https://opensky-network.org/datasets/metadata/aircraftDatabase.csv"
 
 
 class Command(BaseCommand):
-    help = (
-        "Stocke localement la base aéronefs OpenSky et met à jour les "
-        "aéronefs déjà détectés."
-    )
+    help = "Stocke localement la base aéronefs OpenSky et met à jour les aéronefs déjà détectés."
 
     def add_arguments(self, parser):
         parser.add_argument(
@@ -39,7 +33,7 @@ class Command(BaseCommand):
 
         if path:
             self.stdout.write(f"Lecture du fichier {path}...")
-            with open(path, "r", encoding="utf-8-sig", newline="") as handle:
+            with open(path, encoding="utf-8-sig", newline="") as handle:
                 reader = csv.DictReader(handle)
                 self._import_rows(reader)
             return
@@ -87,9 +81,7 @@ class Command(BaseCommand):
             )
 
         self._update_seen_aircraft()
-        self.stdout.write(
-            self.style.SUCCESS(f"Import terminé : {count} métadonnée(s) stockée(s).")
-        )
+        self.stdout.write(self.style.SUCCESS(f"Import terminé : {count} métadonnée(s) stockée(s)."))
 
     def _update_seen_aircraft(self) -> None:
         seen = list(Aircraft.objects.all())

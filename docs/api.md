@@ -8,6 +8,10 @@ Préfixe : `/api/`. Les réponses sont en JSON. Les listes sont paginées
 | Méthode | Endpoint | Description |
 | --- | --- | --- |
 | `GET` | `/api/health/` | Sonde de disponibilité : PostgreSQL et Redis. `200` si tout répond, `503` sinon. |
+| `GET` | `/api/auth/session/` | État de la session et jeton CSRF; public. |
+| `GET` | `/api/auth/csrf/` | Initialise un cookie et un jeton CSRF; public. |
+| `POST` | `/api/auth/login/` | Ouvre une session Django; CSRF requis, limité à 10 tentatives par heure. |
+| `POST` | `/api/auth/logout/` | Ferme la session; authentification et CSRF requis. |
 | `GET` | `/api/system/status/` | État global : version, heure serveur, fuseau, contrôles PostgreSQL et Redis. |
 | `GET` | `/api/system/opensky/` | Configuration OpenSky et dernier quota connu. Aucun secret n'est renvoyé. |
 | `GET` | `/api/sites/` | Liste des sites non archivés. |
@@ -17,6 +21,10 @@ Préfixe : `/api/`. Les réponses sont en JSON. Les listes sont paginées
 | `DELETE` | `/api/sites/{id}/` | Archivage logique. Réponse `204`. |
 | `POST` | `/api/geocoding/search/` | Recherche explicite d'adresses. |
 
+Toutes les routes API, sauf `/api/health/` et les routes de session, CSRF et
+connexion, exigent une session authentifiée. La connexion utilise les comptes
+Django; créer le premier compte avec `python manage.py createsuperuser`.
+
 ### Sites
 
 Filtres de liste :
@@ -25,6 +33,10 @@ Filtres de liste :
 - `include_archived` : `true` pour inclure les sites archivés ;
 - `ordering` : `name`, `-name`, `created_at` ou `-created_at` ;
 - `page_size` : 1 à 100.
+
+Lorsque `status=OPEN` est utilisé, chaque résultat inclut également
+`latest_position` (dernière position observée, ou `null` si aucune position
+n'est enregistrée). Les autres statuts ne renvoient pas ce champ.
 
 Création :
 

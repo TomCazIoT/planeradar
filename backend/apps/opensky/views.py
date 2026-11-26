@@ -30,9 +30,6 @@ class OpenSkyStatusView(APIView):
     requête n'a été faite.
     """
 
-    authentication_classes: list = []
-    permission_classes: list = []
-
     def get(self, request: Request) -> Response:
         client = get_opensky_client()
         return Response(

@@ -28,9 +28,12 @@ const NAV_ITEMS: NavItem[] = [
 
 interface AppShellProps {
   children: ReactNode;
+  username: string;
+  onLogout: () => void;
+  logoutError: string | null;
 }
 
-export default function AppShell({ children }: AppShellProps) {
+export default function AppShell({ children, username, onLogout, logoutError }: AppShellProps) {
   return (
     <div className="app-shell">
       <a className="skip-link" href="#main-content">
@@ -64,6 +67,17 @@ export default function AppShell({ children }: AppShellProps) {
             ))}
           </ul>
         </nav>
+        <div className="sidebar-footer">
+          <span className="muted">{username}</span>
+          {logoutError && (
+            <p className="field-error" role="alert">
+              {logoutError}
+            </p>
+          )}
+          <button className="button button--secondary" type="button" onClick={onLogout}>
+            Se déconnecter
+          </button>
+        </div>
       </aside>
 
       <div className="app-body">

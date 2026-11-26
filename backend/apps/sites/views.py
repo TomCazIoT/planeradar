@@ -37,8 +37,6 @@ class SiteViewSet(viewsets.ModelViewSet):
     """CRUD des sites. La suppression est un archivage logique."""
 
     serializer_class = SiteSerializer
-    authentication_classes: list = []
-    permission_classes: list = []
     http_method_names = ["get", "post", "patch", "delete", "head", "options"]
 
     def get_queryset(self):
@@ -80,9 +78,6 @@ class SiteViewSet(viewsets.ModelViewSet):
 
 class GeocodingSearchView(APIView):
     """Recherche explicite d'adresses, sans autocomplétion."""
-
-    authentication_classes: list = []
-    permission_classes: list = []
 
     def post(self, request: Request) -> Response:
         serializer = GeocodingQuerySerializer(data=request.data)

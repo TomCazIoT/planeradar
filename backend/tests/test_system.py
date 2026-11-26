@@ -8,8 +8,8 @@ from apps.system import views
 
 
 @pytest.fixture
-def client() -> APIClient:
-    return APIClient()
+def client(authenticated_api_client: APIClient) -> APIClient:
+    return authenticated_api_client
 
 
 @pytest.fixture

@@ -10,8 +10,8 @@ pytestmark = pytest.mark.django_db
 
 
 @pytest.fixture
-def api_client() -> APIClient:
-    return APIClient()
+def api_client(authenticated_api_client: APIClient) -> APIClient:
+    return authenticated_api_client
 
 
 def test_collector_status_never_run(api_client: APIClient) -> None:

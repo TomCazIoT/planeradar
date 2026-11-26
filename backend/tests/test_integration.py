@@ -16,8 +16,8 @@ def test_health_with_real_services() -> None:
 
 @pytest.mark.integration
 @pytest.mark.django_db
-def test_system_status_with_real_services() -> None:
-    response = APIClient().get(reverse("system:status"))
+def test_system_status_with_real_services(authenticated_api_client: APIClient) -> None:
+    response = authenticated_api_client.get(reverse("system:status"))
 
     assert response.status_code == 200
     assert response.json()["checks"] == {"database": "ok", "cache": "ok"}

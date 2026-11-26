@@ -28,8 +28,10 @@ Prérequis : Docker Engine 24+ et le plugin Docker Compose v2.
 make up
 ```
 
-La commande crée un fichier `.env` avec des secrets aléatoires, construit les
-images et démarre tous les services. L'application est ensuite accessible sur :
+La commande crée ou complète un fichier `.env` avec des secrets aléatoires,
+construit les images et démarre tous les services. Au premier démarrage, un
+compte administrateur `admin` est créé; son mot de passe aléatoire est stocké
+dans `.env` sous `AIRTRACKER_ADMIN_PASSWORD`. L'application est ensuite accessible sur :
 
 - <http://localhost:8090> : interface web
 - <http://localhost:8090/api/system/status/> : état du service
@@ -41,9 +43,11 @@ Pour changer le port, modifier `AIRTRACKER_PORT` dans `.env` puis relancer
 
 ### Compte administrateur
 
-```sh
-docker compose exec backend python manage.py createsuperuser
-```
+Le nom du compte est `admin`. Consulte la valeur locale de
+`AIRTRACKER_ADMIN_PASSWORD` dans `.env` pour te connecter. `make env` complète
+également un `.env` existant si cette variable manque. Le bootstrap ne change
+jamais le mot de passe d'un compte déjà créé; pour un compte oublié, utilise
+la procédure Django habituelle de réinitialisation.
 
 ## Commandes utiles
 

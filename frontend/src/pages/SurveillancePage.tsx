@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
-import { fetchPassages, fetchPassagePositions, type Passage } from "../api/passages";
+import { fetchOpenPassages, type Passage } from "../api/passages";
 import type { AircraftMarkerData } from "../components/SitesMap";
 import SitesMap from "../components/SitesMap";
 import { useSites } from "../hooks/useSites";
@@ -18,30 +18,24 @@ export default function SurveillancePage() {
 
     const load = async () => {
       try {
-        const result = await fetchPassages({ status: "OPEN" });
+        const result = await fetchOpenPassages();
         if (cancelled) return;
-        setOpenPassages(result.results);
-        const positions = await Promise.allSettled(
-          result.results.map(async (passage) => {
-            const passagePositions = await fetchPassagePositions(passage.id);
-            const last = passagePositions[passagePositions.length - 1];
-            if (!last) return null;
-            const marker: AircraftMarkerData = {
-              id: passage.id,
-              latitude: last.latitude,
-              longitude: last.longitude,
-              label: passage.callsign || passage.icao24,
-              heading: last.heading_deg,
-            };
-            return marker;
-          }),
-        );
-        if (cancelled) return;
+        setOpenPassages(result);
         setAircraft(
-          positions
-            .filter((entry): entry is PromiseFulfilledResult<AircraftMarkerData | null> => entry.status === "fulfilled")
-            .map((entry) => entry.value)
-            .filter((value): value is AircraftMarkerData => value !== null),
+          result.flatMap((passage): AircraftMarkerData[] => {
+            const position = passage.latest_position;
+            return position
+              ? [
+                  {
+                    id: passage.id,
+                    latitude: position.latitude,
+                    longitude: position.longitude,
+                    label: passage.callsign || passage.icao24,
+                    heading: position.heading_deg,
+                  },
+                ]
+              : [];
+          }),
         );
       } catch {
         // Ignorer les erreurs transitoires.

@@ -66,6 +66,7 @@ services:
       WAIT_FOR_DB: "1"
       RUN_MIGRATIONS: "1"
       RUN_COLLECTSTATIC: "1"
+      BOOTSTRAP_ADMIN: "1"
     volumes:
       - static_data:/app/staticfiles
     healthcheck:

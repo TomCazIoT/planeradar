@@ -20,6 +20,16 @@ export interface ApiRequestOptions {
   signal?: AbortSignal;
 }
 
+function readCookie(name: string): string | undefined {
+  if (typeof document === "undefined") return undefined;
+  const prefix = `${name}=`;
+  const cookie = document.cookie
+    .split(";")
+    .map((part) => part.trim())
+    .find((part) => part.startsWith(prefix));
+  return cookie ? decodeURIComponent(cookie.slice(prefix.length)) : undefined;
+}
+
 async function buildHttpError(response: Response): Promise<ApiError> {
   let payload: unknown;
 
@@ -63,13 +73,16 @@ async function buildHttpError(response: Response): Promise<ApiError> {
 export async function apiRequest<T>(path: string, options: ApiRequestOptions = {}): Promise<T> {
   const { method = "GET", body, signal } = options;
   let response: Response;
+  const csrfToken = method === "GET" ? undefined : readCookie("csrftoken");
 
   try {
     response = await fetch(path, {
       method,
+      credentials: "same-origin",
       headers: {
         Accept: "application/json",
         ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+        ...(csrfToken ? { "X-CSRFToken": csrfToken } : {}),
       },
       body: body === undefined ? undefined : JSON.stringify(body),
       signal,

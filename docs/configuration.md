@@ -4,8 +4,10 @@ Toute la configuration passe par des variables d'environnement, regroupées
 dans le fichier `.env` à la racine (non versionné). Le modèle se trouve dans
 `.env.example`.
 
-`make up` crée `.env` automatiquement avec une clé Django et un mot de passe
-PostgreSQL aléatoires. Les autres variables sont à ajuster manuellement.
+`make up` crée `.env` automatiquement avec une clé Django, un mot de passe
+PostgreSQL et un mot de passe admin aléatoires. Les autres variables sont à
+ajuster manuellement. Sur un `.env` existant, `make env` ajoute les variables
+admin manquantes sans remplacer un mot de passe déjà défini.
 
 ## Variables
 
@@ -19,6 +21,11 @@ PostgreSQL aléatoires. Les autres variables sont à ajuster manuellement.
 | `DJANGO_CSRF_TRUSTED_ORIGINS` | vide | Origines de confiance CSRF si accès via un nom de domaine ou un proxy TLS. |
 | `DJANGO_LOG_LEVEL` | `INFO` | Niveau des journaux Python. |
 | `TIME_ZONE` | `Europe/Paris` | Fuseau d'affichage et d'exécution. |
+| `SESSION_COOKIE_SECURE` | `False` | Envoie le cookie de session uniquement sur HTTPS. À activer dès que l'accès est servi en HTTPS. |
+| `CSRF_COOKIE_SECURE` | `False` | Envoie le cookie CSRF uniquement sur HTTPS. À activer avec `SESSION_COOKIE_SECURE` derrière TLS. |
+| `AIRTRACKER_ADMIN_USERNAME` | `admin` | Nom du superutilisateur initial, créé uniquement s'il n'existe pas. |
+| `AIRTRACKER_ADMIN_EMAIL` | `admin@localhost` | Adresse du superutilisateur initial. |
+| `AIRTRACKER_ADMIN_PASSWORD` | généré par `make env` | Secret aléatoire stocké uniquement dans `.env`; le bootstrap ne réinitialise pas un compte existant. |
 | `AIRTRACKER_PORT` | `8090` | Port HTTP publié par Nginx sur l'hôte. |
 
 ### OpenSky Network (phase 3)
@@ -108,3 +115,6 @@ respecter ses conditions.
   de générer des secrets robustes.
 - Modifier `DJANGO_ALLOWED_HOSTS` si l'application est joignable par un nom
   d'hôte ou une adresse IP du réseau local autre que `localhost`.
+- Les routes API métier et l'administration nécessitent une session utilisateur.
+  En HTTPS, définir les deux options de cookie `Secure` à `True`; les réglages
+  par défaut restent compatibles avec l'accès local HTTP.

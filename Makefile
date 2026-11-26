@@ -13,12 +13,30 @@ help: ## Affiche cette aide
 	@cp .env.example .env
 	@secret=$$(openssl rand -hex 32); sed -i "s|^DJANGO_SECRET_KEY=.*|DJANGO_SECRET_KEY=$$secret|" .env
 	@password=$$(openssl rand -hex 16); sed -i "s|^POSTGRES_PASSWORD=.*|POSTGRES_PASSWORD=$$password|" .env
-	@echo ".env créé avec des secrets générés."
+	@admin_password=$$(openssl rand -hex 32); sed -i "s|^AIRTRACKER_ADMIN_PASSWORD=.*|AIRTRACKER_ADMIN_PASSWORD=$$admin_password|" .env
+	@echo ".env créé avec des secrets générés, dont le mot de passe admin."
 	@echo "Les identifiants OpenSky seront à renseigner à la phase 3."
 
-env: .env ## Crée .env avec des secrets aléatoires si absent
+env: .env ## Crée ou complète .env avec des secrets aléatoires
+	@if ! grep -q '^AIRTRACKER_ADMIN_USERNAME=.' .env; then \
+		if grep -q '^AIRTRACKER_ADMIN_USERNAME=' .env; then \
+			sed -i 's|^AIRTRACKER_ADMIN_USERNAME=.*|AIRTRACKER_ADMIN_USERNAME=admin|' .env; \
+		else printf '\nAIRTRACKER_ADMIN_USERNAME=admin\n' >> .env; fi; \
+	fi
+	@if ! grep -q '^AIRTRACKER_ADMIN_EMAIL=.' .env; then \
+		if grep -q '^AIRTRACKER_ADMIN_EMAIL=' .env; then \
+			sed -i 's|^AIRTRACKER_ADMIN_EMAIL=.*|AIRTRACKER_ADMIN_EMAIL=admin@localhost|' .env; \
+		else printf 'AIRTRACKER_ADMIN_EMAIL=admin@localhost\n' >> .env; fi; \
+	fi
+	@if ! grep -q '^AIRTRACKER_ADMIN_PASSWORD=.' .env; then \
+		admin_password=$$(openssl rand -hex 32); \
+		if grep -q '^AIRTRACKER_ADMIN_PASSWORD=' .env; then \
+			sed -i "s|^AIRTRACKER_ADMIN_PASSWORD=.*|AIRTRACKER_ADMIN_PASSWORD=$$admin_password|" .env; \
+		else printf 'AIRTRACKER_ADMIN_PASSWORD=%s\n' "$$admin_password" >> .env; fi; \
+		echo "Mot de passe admin généré et enregistré dans .env."; \
+	fi
 
-up: .env ## Construit et démarre tous les services
+up: env ## Construit et démarre tous les services
 	docker compose up -d --build
 	@echo "AirTracker démarré sur http://localhost:8090"
 
@@ -53,7 +71,7 @@ test-frontend: ## Lance les tests frontend (Node 24 requis)
 	cd frontend && npm ci && npm test
 
 lint-backend: .env ## Vérifie le style et le lint Python
-	docker compose run --rm backend sh -c "ruff check . && ruff format --check ."
+	docker compose run --rm backend sh -c "ruff check . && ruff format --check --exclude '**/migrations/*.py' ."
 
 lint-frontend: ## Vérifie le lint et le formatage TypeScript
 	cd frontend && npm run lint && npm run format:check && npm run build
