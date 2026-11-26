@@ -20,7 +20,7 @@ env: .env ## Crée .env avec des secrets aléatoires si absent
 
 up: .env ## Construit et démarre tous les services
 	docker compose up -d --build
-	@echo "AirTracker démarré sur http://localhost:8080"
+	@echo "AirTracker démarré sur http://localhost:8090"
 
 down: ## Arrête les services (les données sont conservées)
 	docker compose down

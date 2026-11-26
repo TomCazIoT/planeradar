@@ -31,10 +31,10 @@ make up
 La commande crée un fichier `.env` avec des secrets aléatoires, construit les
 images et démarre tous les services. L'application est ensuite accessible sur :
 
-- <http://localhost:8080> : interface web
-- <http://localhost:8080/api/system/status/> : état du service
-- <http://localhost:8080/api/health/> : sonde de disponibilité
-- <http://localhost:8080/admin/> : administration Django
+- <http://localhost:8090> : interface web
+- <http://localhost:8090/api/system/status/> : état du service
+- <http://localhost:8090/api/health/> : sonde de disponibilité
+- <http://localhost:8090/admin/> : administration Django
 
 Pour changer le port, modifier `AIRTRACKER_PORT` dans `.env` puis relancer
 `make up`.

@@ -1,19 +1,45 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 
-import { fetchPassages, type Passage } from "../api/passages";
+import { fetchPassages, fetchPassagePositions, type Passage } from "../api/passages";
+import type { AircraftMarkerData } from "../components/SitesMap";
 import SitesMap from "../components/SitesMap";
 import { useSites } from "../hooks/useSites";
 
 export default function SurveillancePage() {
+  const navigate = useNavigate();
   const { state: sitesState } = useSites();
   const sites = sitesState.status === "ready" ? sitesState.sites : [];
   const [openPassages, setOpenPassages] = useState<Passage[]>([]);
+  const [aircraft, setAircraft] = useState<AircraftMarkerData[]>([]);
 
   useEffect(() => {
     const controller = new AbortController();
     fetchPassages({ status: "OPEN" }, controller.signal)
-      .then((result) => setOpenPassages(result.results))
+      .then(async (result) => {
+        setOpenPassages(result.results);
+        const positions = await Promise.allSettled(
+          result.results.map(async (passage) => {
+            const passagePositions = await fetchPassagePositions(passage.id);
+            const last = passagePositions[passagePositions.length - 1];
+            if (!last) return null;
+            const marker: AircraftMarkerData = {
+              id: passage.id,
+              latitude: last.latitude,
+              longitude: last.longitude,
+              label: passage.callsign || passage.icao24,
+              heading: last.heading_deg,
+            };
+            return marker;
+          }),
+        );
+        setAircraft(
+          positions
+            .filter((entry): entry is PromiseFulfilledResult<AircraftMarkerData | null> => entry.status === "fulfilled")
+            .map((entry) => entry.value)
+            .filter((value): value is AircraftMarkerData => value !== null),
+        );
+      })
       .catch(() => undefined);
     return () => controller.abort();
   }, []);
@@ -31,7 +57,12 @@ export default function SurveillancePage() {
         <div className="card-header">
           <h2 id="surveillance-map-title">Carte</h2>
         </div>
-        <SitesMap sites={sites} />
+        <SitesMap
+          sites={sites}
+          aircraft={aircraft}
+          passages={openPassages}
+          onAircraftClick={(id) => navigate(`/passages/${id}`)}
+        />
       </section>
 
       <section className="card" aria-labelledby="open-passages-title">
@@ -46,6 +77,11 @@ export default function SurveillancePage() {
             {openPassages.map((passage) => (
               <li key={passage.id} className="site-card">
                 <div className="site-card-header">
+                  <span
+                    className="aircraft-dot aircraft-pastille"
+                    data-testid="aircraft-pastille"
+                    aria-label="Avion en cours de passage"
+                  />
                   <h3>{passage.callsign || passage.icao24}</h3>
                 </div>
                 <p className="site-address">{passage.site_name}</p>

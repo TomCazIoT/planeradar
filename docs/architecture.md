@@ -10,7 +10,7 @@ interface web.
 Navigateur
     │
     ▼
-Nginx (port publié 8080)
+Nginx (port publié 8090)
     ├── /            → frontend (build React statique)
     ├── /api/        → backend Django (Gunicorn)
     ├── /admin/      → backend Django

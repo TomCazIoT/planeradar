@@ -19,7 +19,7 @@ PostgreSQL aléatoires. Les autres variables sont à ajuster manuellement.
 | `DJANGO_CSRF_TRUSTED_ORIGINS` | vide | Origines de confiance CSRF si accès via un nom de domaine ou un proxy TLS. |
 | `DJANGO_LOG_LEVEL` | `INFO` | Niveau des journaux Python. |
 | `TIME_ZONE` | `Europe/Paris` | Fuseau d'affichage et d'exécution. |
-| `AIRTRACKER_PORT` | `8080` | Port HTTP publié par Nginx sur l'hôte. |
+| `AIRTRACKER_PORT` | `8090` | Port HTTP publié par Nginx sur l'hôte. |
 
 ### OpenSky Network (phase 3)
 

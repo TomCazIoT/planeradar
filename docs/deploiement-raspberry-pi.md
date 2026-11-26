@@ -74,10 +74,10 @@ docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" "$POSTGRES_DB"' < back
 
 - `docker compose ps` : état des services.
 - `docker compose logs -f backend collector worker scheduler` : journaux.
-- `curl http://localhost:8080/api/health/` : santé globale.
-- `curl http://localhost:8080/api/system/status/` : version et contrôles.
-- `curl http://localhost:8080/api/system/collector/` : dernière collecte.
-- `curl http://localhost:8080/api/system/opensky/` : configuration OpenSky.
+- `curl http://localhost:8090/api/health/` : santé globale.
+- `curl http://localhost:8090/api/system/status/` : version et contrôles.
+- `curl http://localhost:8090/api/system/collector/` : dernière collecte.
+- `curl http://localhost:8090/api/system/opensky/` : configuration OpenSky.
 
 ## Limitations connues
 
