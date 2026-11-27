@@ -186,6 +186,11 @@ OPENSKY_CLIENT_SECRET = os.environ.get("OPENSKY_CLIENT_SECRET", "")
 OPENSKY_TIMEOUT = env_int("OPENSKY_TIMEOUT", 10)
 OPENSKY_MAX_RETRIES = env_int("OPENSKY_MAX_RETRIES", 3)
 
+# Base aéronefs OpenSky (modèle, constructeur, immatriculation)
+AIRCRAFT_DB_URL = os.environ.get("AIRCRAFT_DB_URL") or (
+    "https://s3.opensky-network.org/data-samples/metadata/aircraft-database-complete-2025-08.csv"
+)
+
 COLLECTION_INTERVAL = env_int("COLLECTION_INTERVAL", 60)
 
 CELERY_BROKER_URL = os.environ.get("CELERY_BROKER_URL", "redis://redis:6379/1")
@@ -203,7 +208,7 @@ CELERY_BEAT_SCHEDULE = {
     },
     "aircraft-import-metadata": {
         "task": "aircraft.import_metadata",
-        "schedule": crontab(hour=3, minute=0),
+        "schedule": crontab(hour=3, minute=0, day_of_week=1),
     },
 }
 

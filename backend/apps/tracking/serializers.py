@@ -15,6 +15,7 @@ class AircraftSerializer(serializers.ModelSerializer):
             "icao24",
             "callsign",
             "registration",
+            "manufacturer",
             "model",
             "aircraft_type",
             "created_at",
@@ -47,7 +48,10 @@ class PassageSerializer(serializers.ModelSerializer):
     site_name = serializers.CharField(source="site.name", read_only=True)
     icao24 = serializers.CharField(source="aircraft.icao24", read_only=True)
     callsign = serializers.CharField(source="aircraft.callsign", read_only=True)
+    aircraft_manufacturer = serializers.CharField(source="aircraft.manufacturer", read_only=True)
     aircraft_model = serializers.CharField(source="aircraft.model", read_only=True)
+    aircraft_type = serializers.CharField(source="aircraft.aircraft_type", read_only=True)
+    aircraft_registration = serializers.CharField(source="aircraft.registration", read_only=True)
     duration_seconds = serializers.SerializerMethodField()
 
     class Meta:
@@ -58,7 +62,10 @@ class PassageSerializer(serializers.ModelSerializer):
             "site_name",
             "icao24",
             "callsign",
+            "aircraft_manufacturer",
             "aircraft_model",
+            "aircraft_type",
+            "aircraft_registration",
             "started_at",
             "ended_at",
             "status",

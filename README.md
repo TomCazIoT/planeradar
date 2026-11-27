@@ -38,6 +38,9 @@ dans `.env` sous `AIRTRACKER_ADMIN_PASSWORD`. L'application est ensuite accessib
 - <http://localhost:8090/api/health/> : sonde de disponibilité
 - <http://localhost:8090/admin/> : administration Django
 
+Le modèle des aéronefs vient de la base OpenSky, importée automatiquement
+quelques minutes après le démarrage (voir `docs/exploitation.md`).
+
 Pour changer le port, modifier `AIRTRACKER_PORT` dans `.env` puis relancer
 `make up`.
 

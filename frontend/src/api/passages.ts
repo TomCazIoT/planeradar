@@ -19,7 +19,10 @@ export interface Passage {
   site_name: string;
   icao24: string;
   callsign: string;
+  aircraft_manufacturer?: string;
   aircraft_model?: string | null;
+  aircraft_type?: string;
+  aircraft_registration?: string;
   started_at: string;
   ended_at: string | null;
   status: "OPEN" | "CLOSED" | "INTERRUPTED";

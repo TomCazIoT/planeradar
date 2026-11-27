@@ -189,9 +189,7 @@ export default function PassagesPage() {
                   <tr key={passage.id}>
                     <td>{passage.site_name}</td>
                     <td>
-                      <Link to={`/aircraft/${passage.icao24}`}>
-                        {passage.callsign || passage.icao24}
-                      </Link>
+                      {passage.callsign || passage.icao24}
                       <br />
                       <span className="muted">{passage.icao24}</span>
                     </td>

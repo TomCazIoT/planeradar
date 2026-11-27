@@ -10,6 +10,7 @@ from django.utils import timezone as dj_timezone
 
 from apps.opensky.types import AircraftState
 from apps.sites.models import Site
+from apps.tracking.aircraft_metadata import apply_metadata
 from apps.tracking.engine import (
     DetectionConfig,
     LastObservation,
@@ -114,19 +115,9 @@ def process_observation(
     if not aircraft.model:
         metadata = AircraftMetadata.objects.filter(icao24=state.icao24.lower()).first()
         if metadata is not None:
-            update_fields = []
-            if metadata.registration and aircraft.registration != metadata.registration:
-                aircraft.registration = metadata.registration
-                update_fields.append("registration")
-            if metadata.model and aircraft.model != metadata.model:
-                aircraft.model = metadata.model
-                update_fields.append("model")
-            if metadata.aircraft_type and aircraft.aircraft_type != metadata.aircraft_type:
-                aircraft.aircraft_type = metadata.aircraft_type
-                update_fields.append("aircraft_type")
+            update_fields = apply_metadata(aircraft, metadata)
             if update_fields:
-                update_fields.append("updated_at")
-                aircraft.save(update_fields=update_fields)
+                aircraft.save(update_fields=[*update_fields, "updated_at"])
 
     previous_model = AircraftLastState.objects.filter(icao24=state.icao24).first()
     open_passage_model = Passage.objects.filter(

@@ -12,6 +12,7 @@ class Aircraft(models.Model):
     icao24 = models.CharField("ICAO24", max_length=6, unique=True)
     callsign = models.CharField("indicatif", max_length=8, blank=True)
     registration = models.CharField("immatriculation", max_length=16, blank=True)
+    manufacturer = models.CharField("constructeur", max_length=128, blank=True)
     model = models.CharField("modèle", max_length=128, blank=True)
     aircraft_type = models.CharField("type", max_length=64, blank=True)
     created_at = models.DateTimeField("créé le", auto_now_add=True)

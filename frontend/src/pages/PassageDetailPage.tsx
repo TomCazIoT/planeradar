@@ -34,6 +34,18 @@ function formatDuration(seconds: number | null): string {
   return minutes > 0 ? `${minutes} min ${rest} s` : `${rest} s`;
 }
 
+/** Constructeur et modèle ; à défaut du modèle, le code type OACI. */
+function formatAircraft(passage: Passage): string {
+  const manufacturer = passage.aircraft_manufacturer ?? "";
+  const model = passage.aircraft_model ?? "";
+  const type = passage.aircraft_type ? `Type ${passage.aircraft_type}` : "";
+  const detail = model || type;
+  if (detail.toLowerCase().startsWith(manufacturer.toLowerCase())) {
+    return detail || "Non renseigné";
+  }
+  return [manufacturer, detail].filter(Boolean).join(" — ") || "Non renseigné";
+}
+
 export default function PassageDetailPage() {
   const { id } = useParams<{ id: string }>();
   const passageId = Number(id);
@@ -111,7 +123,11 @@ export default function PassageDetailPage() {
           </div>
           <div>
             <dt>Modèle d'aéronef</dt>
-            <dd>{passage.aircraft_model || "Non renseigné"}</dd>
+            <dd>{formatAircraft(passage)}</dd>
+          </div>
+          <div>
+            <dt>Immatriculation</dt>
+            <dd>{passage.aircraft_registration || "Non renseigné"}</dd>
           </div>
           <div>
             <dt>Début</dt>
