@@ -137,6 +137,7 @@ def test_collect_once_partial_on_zone_error(monkeypatch: pytest.MonkeyPatch) -> 
     result = collect_once(client=FakeClient(), sites=[site_a, site_b])
 
     assert result.run.status == "PARTIAL"
+    assert result.observed_site_ids == [site_b.id]
     assert result.run.aircraft_received == 1
     assert "boom" in (result.run.error_message or "")
 
@@ -153,6 +154,7 @@ def test_collect_once_failed_when_no_data(monkeypatch: pytest.MonkeyPatch) -> No
     result = collect_once(client=FakeClient(), sites=[site_a])
 
     assert result.run.status == "FAILED"
+    assert result.observed_site_ids == []
     assert result.run.aircraft_received == 0
     assert result.run.error_code == "OPENSKY_ERROR"
 
@@ -174,3 +176,13 @@ def test_collect_once_uses_site_loader() -> None:
 
     assert result.run.zones_requested == 1
     assert Site.objects.filter(is_active=True).count() == 1
+
+
+def test_collection_zone_extends_beyond_site_radius(settings) -> None:
+    settings.COLLECTION_MARGIN_M = 15_000
+    site = make_site("A", 44.80, -0.59, 1000)
+
+    box = build_collection_zones([site])[0].bounding_box
+
+    assert (box.lamax - 44.80) * 111_000 == pytest.approx(16_000)
+    assert box.area_sq_degrees() < 25  # tranche à 1 crédit OpenSky

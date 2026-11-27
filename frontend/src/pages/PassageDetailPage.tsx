@@ -134,7 +134,7 @@ export default function PassageDetailPage() {
             <dd>{formatDateTime(passage.started_at)}</dd>
           </div>
           <div>
-            <dt>Fin</dt>
+            <dt>{passage.status === "INTERRUPTED" ? "Dernière observation" : "Fin"}</dt>
             <dd>{passage.ended_at ? formatDateTime(passage.ended_at) : "—"}</dd>
           </div>
           <div>

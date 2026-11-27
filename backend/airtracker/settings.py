@@ -192,6 +192,8 @@ AIRCRAFT_DB_URL = os.environ.get("AIRCRAFT_DB_URL") or (
 )
 
 COLLECTION_INTERVAL = env_int("COLLECTION_INTERVAL", 60)
+# Marge interrogée autour du rayon de chaque site (environ 60 s de vol à 250 m/s).
+COLLECTION_MARGIN_M = env_int("COLLECTION_MARGIN_M", 15_000)
 
 CELERY_BROKER_URL = os.environ.get("CELERY_BROKER_URL", "redis://redis:6379/1")
 CELERY_RESULT_BACKEND = os.environ.get("CELERY_RESULT_BACKEND", "redis://redis:6379/2")
@@ -201,6 +203,7 @@ CELERY_TASK_SOFT_TIME_LIMIT = 240
 CELERY_WORKER_PREFETCH_MULTIPLIER = 1
 CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
 CELERY_TIMEZONE = TIME_ZONE
+CELERY_TASK_ROUTES = {"collector.run_collection": {"queue": "collector"}}
 CELERY_BEAT_SCHEDULE = {
     "collector-run-collection": {
         "task": "collector.run_collection",

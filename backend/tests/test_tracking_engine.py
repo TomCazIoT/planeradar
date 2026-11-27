@@ -75,7 +75,7 @@ def test_outside_no_action() -> None:
 
 def test_maintain_open_passage() -> None:
     ts = datetime(2026, 1, 1, 12, 0, tzinfo=UTC)
-    state = make_state(44.806, -0.59, ts)
+    state = make_state(44.806, -0.59, ts + timedelta(seconds=60))
     config = DetectionConfig()
     open_p = OpenPassage(id=1, started_at=ts)
 
@@ -218,3 +218,73 @@ def test_no_position_returns_unknown() -> None:
 
     assert outcome.actions == []
     assert outcome.new_state.state == "UNKNOWN"
+
+
+def evaluate(state, previous=None, open_passage=None):
+    return evaluate_observation(
+        site_id=1,
+        site_latitude=44.806,
+        site_longitude=-0.59,
+        radius_m=1000.0,
+        config=DetectionConfig(),
+        current=state,
+        previous=previous,
+        open_passage=open_passage,
+    )
+
+
+T0 = datetime(2026, 1, 1, 12, 0, tzinfo=UTC)
+
+
+def seen(lat, lon, ts=T0, state="OUTSIDE"):
+    return LastObservation(
+        icao24="3c6444", position=GeoPoint(lat, lon), observed_at=ts, state=state
+    )
+
+
+def test_duplicate_observation_is_ignored() -> None:
+    outcome = evaluate(
+        make_state(44.806, -0.59, T0),
+        previous=seen(44.806, -0.59, state="INSIDE"),
+        open_passage=OpenPassage(id=1, started_at=T0, last_position_time=T0),
+    )
+
+    assert outcome.actions == []
+
+
+def test_return_after_long_gap_interrupts_then_opens() -> None:
+    outcome = evaluate(
+        make_state(44.806, -0.59, T0 + timedelta(hours=2)),
+        previous=seen(44.806, -0.59, state="INSIDE"),
+        open_passage=OpenPassage(id=1, started_at=T0, last_position_time=T0),
+    )
+
+    assert [action.kind for action in outcome.actions] == ["interrupt", "open"]
+    assert outcome.actions[0].ended_at == T0
+    assert outcome.actions[1].entry_estimated is False
+
+
+def test_complete_crossing_between_observations() -> None:
+    end = T0 + timedelta(seconds=60)
+
+    outcome = evaluate(make_state(44.806, -0.56, end), previous=seen(44.806, -0.62))
+
+    (action,) = outcome.actions
+    assert action.kind == "traverse"
+    assert T0 < action.started_at < action.ended_at < end
+    assert action.entry_estimated and action.exit_estimated
+    assert action.min_distance_m == pytest.approx(0.0, abs=1.0)
+    assert all(record.is_interpolated for record in action.positions_to_store)
+
+
+@pytest.mark.parametrize(
+    ("latitude", "elapsed"),
+    [(44.826, 60), (44.806, 600)],  # segment hors du cercle ; positions trop espacées
+)
+def test_no_crossing_is_invented(latitude: float, elapsed: int) -> None:
+    outcome = evaluate(
+        make_state(latitude, -0.56, T0 + timedelta(seconds=elapsed)),
+        previous=seen(latitude, -0.62),
+    )
+
+    assert outcome.actions == []

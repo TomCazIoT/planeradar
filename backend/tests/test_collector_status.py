@@ -61,3 +61,13 @@ def test_collector_status_last_success_ignores_failed_and_running(api_client: AP
     payload = api_client.get(reverse("collector:status")).json()
 
     assert payload["last_success_at"] == success_end.isoformat()
+
+
+def test_collector_status_ignores_running_collection(api_client: APIClient) -> None:
+    from django.utils import timezone
+
+    now = timezone.now()
+    CollectionRun.objects.create(started_at=now, ended_at=now, status=CollectionRun.STATUS_FAILED)
+    CollectionRun.objects.create(started_at=timezone.now(), status=CollectionRun.STATUS_SUCCESS)
+
+    assert api_client.get(reverse("collector:status")).json()["status"] == "failed"

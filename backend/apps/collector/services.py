@@ -8,6 +8,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any
 
+from django.conf import settings
 from django.utils import timezone
 
 from apps.opensky.client import OpenSkyClient
@@ -42,13 +43,15 @@ class CollectionResult:
     run: Any
     zones: list[CollectionZone]
     states: list[tuple[AircraftState, list[int]]] = field(default_factory=list)
+    observed_site_ids: list[int] = field(default_factory=list)  # zones ayant répondu
 
 
 def _site_bounding_box(site: Site) -> BoundingBox:
     return bounding_box_for_site(
         latitude=site.location.y,
         longitude=site.location.x,
-        radius_m=site.radius_m,
+        # Au-delà du rayon, pour observer les approches et les sorties.
+        radius_m=site.radius_m + settings.COLLECTION_MARGIN_M,
     )
 
 
@@ -181,12 +184,14 @@ def collect_once(
 
     entries: list[tuple[AircraftState, list[int]]] = []
     errors: list[str] = []
+    observed_site_ids: list[int] = []
     last_quota = None
 
     for zone in zones:
         try:
             response, quota = client.get_states(bounding_box=zone.bounding_box)
             last_quota = quota
+            observed_site_ids.extend(zone.site_ids)
             for state in response.states:
                 entries.append((state, list(zone.site_ids)))
         except OpenSkyError as exc:
@@ -223,4 +228,6 @@ def collect_once(
         ]
     )
 
-    return CollectionResult(run=run, zones=zones, states=deduped)
+    return CollectionResult(
+        run=run, zones=zones, states=deduped, observed_site_ids=observed_site_ids
+    )

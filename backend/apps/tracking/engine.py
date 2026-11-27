@@ -73,7 +73,7 @@ class PositionRecord:
 class PassageAction:
     """Action demandée par le moteur à la couche de persistance."""
 
-    kind: str  # "open", "close", "interrupt", "update"
+    kind: str  # "open", "close", "interrupt", "update", "traverse"
     passage_id: int | None = None
     started_at: datetime | None = None
     ended_at: datetime | None = None
@@ -145,6 +145,81 @@ def _crossing_fraction(
     return (lo + hi) / 2.0
 
 
+def _segment_circle_crossing(
+    previous: GeoPoint,
+    current: GeoPoint,
+    center_lat: float,
+    center_lon: float,
+    radius_m: float,
+) -> tuple[float, float, float] | None:
+    """Fractions d'entrée et de sortie du segment dans le cercle, et distance minimale (m).
+
+    Projection plane locale autour du site, suffisante à l'échelle d'un rayon.
+    """
+    metres_per_deg = 6_371_000.0 * math.pi / 180.0
+    cos_lat = math.cos(math.radians(center_lat))
+    x0 = (previous.longitude - center_lon) * metres_per_deg * cos_lat
+    y0 = (previous.latitude - center_lat) * metres_per_deg
+    dx = (current.longitude - previous.longitude) * metres_per_deg * cos_lat
+    dy = (current.latitude - previous.latitude) * metres_per_deg
+    a = dx * dx + dy * dy
+    if a == 0:
+        return None
+    b = 2.0 * (x0 * dx + y0 * dy)
+    discriminant = b * b - 4.0 * a * (x0 * x0 + y0 * y0 - radius_m**2)
+    if discriminant <= 0:
+        return None
+    entry = (-b - math.sqrt(discriminant)) / (2.0 * a)
+    leave = (-b + math.sqrt(discriminant)) / (2.0 * a)
+    if not (0.0 <= entry < leave <= 1.0):
+        return None
+    closest = -b / (2.0 * a)
+    return entry, leave, math.hypot(x0 + closest * dx, y0 + closest * dy)
+
+
+def _traversal_action(
+    previous: GeoPoint,
+    current: GeoPoint,
+    previous_time: datetime,
+    now: datetime,
+    site_latitude: float,
+    site_longitude: float,
+    radius_m: float,
+    exit_radius_m: float,
+) -> PassageAction | None:
+    """Passage complet entre deux observations hors du rayon : tout y est estimé."""
+    crossing = _segment_circle_crossing(previous, current, site_latitude, site_longitude, radius_m)
+    if crossing is None:
+        return None
+    entry, leave, min_distance = crossing
+    wide = _segment_circle_crossing(previous, current, site_latitude, site_longitude, exit_radius_m)
+    if wide is not None:
+        leave = wide[1]
+
+    duration = now - previous_time
+    records = []
+    for fraction in (entry, leave):
+        point = _interpolate_point(previous, current, fraction)
+        records.append(
+            PositionRecord(
+                latitude=point.latitude,
+                longitude=point.longitude,
+                observed_at=previous_time + duration * fraction,
+                is_interpolated=True,
+            )
+        )
+    return PassageAction(
+        kind="traverse",
+        started_at=records[0].observed_at,
+        ended_at=records[1].observed_at,
+        entry_estimated=True,
+        exit_estimated=True,
+        status="CLOSED",
+        min_distance_m=min_distance,
+        positions_to_store=records,
+    )
+
+
 def _update_passage_stats(passage: OpenPassage, state: AircraftState, distance_m: float) -> None:
     passage.position_count += 1
     passage.last_position_time = (
@@ -210,6 +285,35 @@ def evaluate_observation(
     )
     currently_inside = distance_now <= radius_m
     currently_outside_exit = distance_now > exit_radius_m
+
+    # Observation déjà traitée ou plus ancienne : le traitement reste idempotent.
+    known_times = [
+        value
+        for value in (
+            previous.observed_at if previous else None,
+            open_passage.last_position_time if open_passage else None,
+        )
+        if value is not None
+    ]
+    if known_times and now <= max(known_times):
+        unchanged = previous or LastObservation(icao24=current.icao24)
+        return DetectionOutcome(new_state=unchanged, actions=actions)
+
+    # Passage ouvert resté trop longtemps sans nouvelles : on l'interrompt à la
+    # dernière observation, puis l'observation courante est traitée comme neuve.
+    if open_passage is not None and known_times:
+        last_seen = open_passage.last_position_time or max(known_times)
+        if (now - last_seen).total_seconds() > config.max_gap_seconds:
+            actions.append(
+                PassageAction(
+                    kind="interrupt",
+                    passage_id=open_passage.id,
+                    ended_at=last_seen,
+                    status="INTERRUPTED",
+                )
+            )
+            open_passage = None
+            previous = None
 
     # État précédent
     prev_state = previous.state if previous else "UNKNOWN"
@@ -281,17 +385,13 @@ def evaluate_observation(
             ):
                 ended_at = prev_time + timedelta(seconds=gap_seconds * fraction)  # type: ignore[operator]
                 exit_estimated = True
-        status_value = "CLOSED"
-        # Si gap trop important, on marque interrompu plutôt que clôturé.
-        if too_old:
-            status_value = "INTERRUPTED"
         actions.append(
             PassageAction(
-                kind="close" if status_value == "CLOSED" else "interrupt",
+                kind="close",
                 passage_id=open_passage.id,
                 ended_at=ended_at,
                 exit_estimated=exit_estimated,
-                status=status_value,
+                status="CLOSED",
                 min_distance_m=open_passage.min_distance_m,
                 min_altitude_m=open_passage.min_altitude_m,
                 max_altitude_m=open_passage.max_altitude_m,
@@ -394,7 +494,20 @@ def evaluate_observation(
             new_state=new_state, actions=actions, should_store_current_position=True
         )
 
-    # En dehors et pas de passage ouvert : état outside, pas d'action.
+    # En dehors et pas de passage ouvert : le segment a pu traverser le cercle.
+    if prev_point is not None and prev_time is not None and not too_old and prev_state != "INSIDE":
+        traversal = _traversal_action(
+            prev_point,
+            current_point,
+            prev_time,
+            now,
+            site_latitude,
+            site_longitude,
+            radius_m,
+            exit_radius_m,
+        )
+        if traversal is not None:
+            actions.append(traversal)
     new_state = LastObservation(
         icao24=current.icao24,
         position=current_point,

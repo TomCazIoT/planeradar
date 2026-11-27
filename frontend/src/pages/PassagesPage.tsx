@@ -193,8 +193,30 @@ export default function PassagesPage() {
                       <br />
                       <span className="muted">{passage.icao24}</span>
                     </td>
-                    <td>{formatDateTime(passage.started_at)}</td>
-                    <td>{passage.ended_at ? formatDateTime(passage.ended_at) : "—"}</td>
+                    <td>
+                      {formatDateTime(passage.started_at)}
+                      {passage.entry_time_estimated && (
+                        <>
+                          <br />
+                          <span className="muted">Estimée</span>
+                        </>
+                      )}
+                    </td>
+                    <td>
+                      {passage.ended_at ? formatDateTime(passage.ended_at) : "—"}
+                      {passage.status === "INTERRUPTED" && (
+                        <>
+                          <br />
+                          <span className="muted">Dernière observation</span>
+                        </>
+                      )}
+                      {passage.exit_time_estimated && (
+                        <>
+                          <br />
+                          <span className="muted">Estimée</span>
+                        </>
+                      )}
+                    </td>
                     <td>{formatDuration(passage.duration_seconds)}</td>
                     <td>
                       {passage.min_distance_m !== null

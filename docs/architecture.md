@@ -17,7 +17,7 @@ Nginx (port publié 8090)
     └── /static/     → fichiers statiques Django (volume partagé)
 
 Celery Beat ──déclenche──▶ Redis ──file "collector"──▶ worker collector
-                                └──file "default"─────▶ worker traitements
+                                └──file "celery"──────▶ worker traitements
 
 backend / workers ──▶ PostgreSQL + PostGIS
                   ──▶ Redis (broker + cache)
@@ -100,6 +100,20 @@ backend/
 Les prochaines applications métier (`aircraft`, `passages`) seront ajoutées
 aux phases 3 à 5, avec leurs propres modèles, services et tests.
 
+### Cycle de vie d'un passage
+
+- **Collecte** : chaque site est interrogé sur son rayon augmenté de
+  `COLLECTION_MARGIN_M` (15 000 m).
+- **`OPEN`** : ouverture à une distance inférieure ou égale au rayon.
+- **`CLOSED`** : sortie observée au-delà du rayon + 100 m (heure interpolée si
+  possible), ou traversée complète entre deux observations, entrée et sortie
+  alors marquées estimées.
+- **`INTERRUPTED`** : aucune nouvelle position depuis plus de 300 s alors que la
+  collecte du site réussit, ou site désactivé ou archivé. `ended_at` est la
+  dernière observation ; aucune sortie n'est inventée. Une collecte en échec
+  n'interrompt rien.
+- Une observation déjà traitée ou plus ancienne est ignorée.
+
 ### Modèle `Site`
 
 | Champ | Type | Remarque |
@@ -119,7 +133,8 @@ aux calculs en mètres. Le rayon reste stocké séparément en mètres.
 
 - `collector` : réservée au service `collector`, pour que la collecte ne soit
   jamais bloquée par un traitement long.
-- `default` : tâches de détection et d'entretien exécutées par `worker`.
+- `celery` (file par défaut) : tâches d'entretien exécutées par `worker`. La
+  détection s'exécute à la suite de la collecte, dans la même tâche.
 
 ## Modèle de données (prévu)
 

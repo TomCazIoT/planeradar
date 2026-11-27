@@ -1,6 +1,7 @@
 import { RefreshCw } from "lucide-react";
 
 import StatusBadge from "../components/StatusBadge";
+import { useOpenSkyStatus, type OpenSkyConnection } from "../hooks/useOpenSkyStatus";
 import { useSystemStatus } from "../hooks/useSystemStatus";
 
 const DATE_FORMATTER = new Intl.DateTimeFormat("fr-FR", {
@@ -9,8 +10,36 @@ const DATE_FORMATTER = new Intl.DateTimeFormat("fr-FR", {
   timeStyle: "medium",
 });
 
+const STALE_AFTER_MS = 5 * 60_000;
+
+type Badge = { tone: "positive" | "negative" | "neutral"; label: string };
+
+/** État de la connexion OpenSky déduit de la dernière collecte terminée. */
+function openSkyBadge(connection: OpenSkyConnection | null, serverTime: string): Badge {
+  if (!connection) return { tone: "neutral", label: "Inconnue" };
+  const { openSky, collector } = connection;
+  if (openSky.configured === false) return { tone: "negative", label: "Non configurée" };
+  const age = collector.ended_at
+    ? Date.parse(serverTime) - Date.parse(collector.ended_at)
+    : Number.POSITIVE_INFINITY;
+  if (age > STALE_AFTER_MS || collector.zones_requested === 0) {
+    return { tone: "neutral", label: "Non vérifiée" };
+  }
+  if (collector.status === "failed") return { tone: "negative", label: "Indisponible" };
+  if (collector.status === "partial") return { tone: "negative", label: "Partielle" };
+  if (collector.status === "success") return { tone: "positive", label: "Connectée" };
+  return { tone: "neutral", label: "Inconnue" };
+}
+
 export default function ServiceStatusPage() {
-  const { state, reload } = useSystemStatus();
+  const { state, reload: reloadSystem } = useSystemStatus();
+  const { connection, reload: reloadOpenSky } = useOpenSkyStatus();
+  const lastSuccess = connection?.collector.last_success_at;
+
+  function reload() {
+    reloadSystem();
+    reloadOpenSky();
+  }
 
   return (
     <>
@@ -63,6 +92,21 @@ export default function ServiceStatusPage() {
                 <span>Cache et file de tâches</span>
                 <StatusBadge tone={state.data.checks.cache === "ok" ? "positive" : "negative"}>
                   {state.data.checks.cache === "ok" ? "Disponible" : "Indisponible"}
+                </StatusBadge>
+              </li>
+              <li>
+                <span>
+                  Connexion OpenSky
+                  <br />
+                  <span className="muted">
+                    Dernière collecte réussie :{" "}
+                    {lastSuccess ? DATE_FORMATTER.format(new Date(lastSuccess)) : "Non renseigné"}
+                    <br />
+                    Crédits restants : {connection?.collector.quota_remaining ?? "Non renseigné"}
+                  </span>
+                </span>
+                <StatusBadge tone={openSkyBadge(connection, state.data.server_time).tone}>
+                  {openSkyBadge(connection, state.data.server_time).label}
                 </StatusBadge>
               </li>
               <li>
