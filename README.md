@@ -130,8 +130,8 @@ site/aéronef, hystérésis, interpolation estimée des entrées/sorties,
 persistance des passages et positions, contrainte d'unicité du passage ouvert.
 
 Phase 6 (interface de consultation) terminée : API passages/aéronefs/statistiques,
-journal filtrable, fiche de passage avec trajectoire, surveillance, tableau de
-bord avec derniers passages.
+journal filtrable, fiche de passage avec trajectoire, tableau de bord avec carte de
+surveillance et derniers passages.
 
 Phase 7 (stabilisation) terminée : guide de déploiement Raspberry Pi (ARM64),
 vérification des images et des ressources, documentation de sauvegarde et de

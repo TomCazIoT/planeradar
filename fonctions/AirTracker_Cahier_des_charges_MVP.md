@@ -856,7 +856,6 @@ Prévoir un menu principal :
 
 -   Tableau de bord ;
 -   Sites ;
--   Surveillance ;
 -   Journal des passages ;
 -   Configuration.
 

@@ -4,7 +4,6 @@ import {
   LayoutDashboard,
   MapPin,
   Plane,
-  Radar,
   Settings,
   type LucideIcon,
 } from "lucide-react";
@@ -19,7 +18,6 @@ interface NavItem {
 
 const NAV_ITEMS: NavItem[] = [
   { to: "/", label: "Tableau de bord", icon: LayoutDashboard },
-  { to: "/surveillance", label: "Surveillance", icon: Radar },
   { to: "/sites", label: "Sites", icon: MapPin },
   { to: "/passages", label: "Journal des passages", icon: BookOpen },
   { to: "/etat-du-service", label: "État du service", icon: Activity },

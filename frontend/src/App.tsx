@@ -11,7 +11,6 @@ import PassageDetailPage from "./pages/PassageDetailPage";
 import PlaceholderPage from "./pages/PlaceholderPage";
 import LoginPage from "./pages/LoginPage";
 import SitesPage from "./pages/SitesPage";
-import SurveillancePage from "./pages/SurveillancePage";
 
 export default function App() {
   const [session, setSession] = useState<SessionInfo | null>(null);
@@ -63,7 +62,6 @@ export default function App() {
         <Routes>
           <Route path="/" element={<DashboardPage />} />
           <Route path="/sites" element={<SitesPage />} />
-          <Route path="/surveillance" element={<SurveillancePage />} />
           <Route path="/passages" element={<PassagesPage />} />
           <Route path="/passages/:id" element={<PassageDetailPage />} />
           <Route path="/etat-du-service" element={<ServiceStatusPage />} />

@@ -138,7 +138,8 @@ requête OpenSky n'a été effectuée par le processus courant.
 - `GET /api/passages/`, `GET /api/passages/{id}/`, `GET /api/passages/{id}/positions/` ;
 - `GET /api/aircraft/`, `GET /api/aircraft/{icao24}/`,
   `GET /api/aircraft/{icao24}/passages/` ;
-- `GET /api/system/collector/` (phase 4).
+- `GET /api/system/collector/` (phase 4) : dernière exécution, et
+  `last_success_at` (fin ISO 8601 de la dernière collecte réussie, ou `null`).
 
 Ils seront ajoutés aux phases 3 à 6, avec validation des filtres et erreurs
 structurées.

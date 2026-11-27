@@ -98,6 +98,13 @@ export async function fetchOpenPassages(signal?: AbortSignal): Promise<Passage[]
   return result.results;
 }
 
+/** Nombre de passages commencés le jour donné (AAAA-MM-JJ). */
+export async function fetchPassageCount(day: string, signal?: AbortSignal): Promise<number> {
+  const params = new URLSearchParams({ date_from: day, date_to: day, page_size: "1" });
+  const page = await apiGet<PaginatedResponse<Passage>>(`/api/passages/?${params}`, signal);
+  return page.count;
+}
+
 export function fetchPassage(id: number): Promise<Passage> {
   return apiGet<Passage>(`/api/passages/${id}/`);
 }

@@ -41,3 +41,23 @@ def test_collector_status_with_run(api_client: APIClient) -> None:
     assert payload["zones_requested"] == 2
     assert payload["aircraft_received"] == 5
     assert payload["quota_remaining"] == 99
+
+
+def test_collector_status_last_success_ignores_failed_and_running(api_client: APIClient) -> None:
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    now = timezone.now()
+    success_end = now - timedelta(minutes=10)
+    CollectionRun.objects.create(
+        started_at=success_end, ended_at=success_end, status=CollectionRun.STATUS_SUCCESS
+    )
+    CollectionRun.objects.create(
+        started_at=now - timedelta(minutes=5), ended_at=now, status=CollectionRun.STATUS_FAILED
+    )
+    CollectionRun.objects.create(started_at=now, status=CollectionRun.STATUS_SUCCESS)
+
+    payload = api_client.get(reverse("collector:status")).json()
+
+    assert payload["last_success_at"] == success_end.isoformat()
