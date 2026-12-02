@@ -169,8 +169,8 @@ conda-meta/
 # Rope project settings
 .ropeproject
 
-# mkdocs/Zensical documentation
-/site
+# mkdocs/Zensical documentation : règle retirée, site/ contient le site
+# GitHub Pages (HTML statique) et doit être versionné.
 
 # mypy
 .mypy_cache/

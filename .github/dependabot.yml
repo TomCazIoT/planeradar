@@ -1,0 +1,39 @@
+# Mises à jour automatiques des dépendances : une pull request par groupe,
+# chaque lundi. La CI (tests, audit, build) valide chaque proposition.
+version: 2
+updates:
+  - package-ecosystem: pip
+    directory: /backend
+    schedule:
+      interval: weekly
+      day: monday
+    groups:
+      python-mineures:
+        update-types: [minor, patch]
+    ignore:
+      # Rester sur Django 5.2 LTS : une version majeure se décide à la main.
+      - dependency-name: django
+        update-types: [version-update:semver-major]
+
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule:
+      interval: weekly
+      day: monday
+    groups:
+      npm-mineures:
+        update-types: [minor, patch]
+
+  - package-ecosystem: docker
+    directories:
+      - /backend
+      - /frontend
+      - /docker/db
+    schedule:
+      interval: weekly
+      day: monday
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly

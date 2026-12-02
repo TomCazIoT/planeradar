@@ -14,7 +14,9 @@ class Migration(migrations.Migration):
             fields=[
                 (
                     "icao24",
-                    models.CharField(max_length=6, primary_key=True, serialize=False, verbose_name="ICAO24"),
+                    models.CharField(
+                        max_length=6, primary_key=True, serialize=False, verbose_name="ICAO24"
+                    ),
                 ),
                 (
                     "registration",

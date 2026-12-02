@@ -66,7 +66,8 @@ migrate: ## Applique les migrations Django
 makemigrations: .env ## Crée les migrations Django dans backend/ (code monté)
 	docker compose build tests
 	docker compose run --rm --no-deps --user "$$(id -u):$$(id -g)" \
-		--volume "$(CURDIR)/backend:/app" tests python manage.py makemigrations
+		--volume "$(CURDIR)/backend:/app" --env RUFF_CACHE_DIR=/tmp/ruff \
+		tests sh -c "python manage.py makemigrations && ruff format apps/*/migrations"
 
 test-backend: .env ## Lance les tests backend (image de test, service tests)
 	docker compose build tests
