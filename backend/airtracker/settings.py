@@ -215,6 +215,10 @@ CELERY_BEAT_SCHEDULE = {
         "task": "aircraft.import_metadata",
         "schedule": crontab(hour=3, minute=0, day_of_week=1),
     },
+    "tracking-purge-track-points": {
+        "task": "tracking.purge_track_points",
+        "schedule": 15 * 60,
+    },
 }
 
 LOG_LEVEL = os.environ.get("DJANGO_LOG_LEVEL", "INFO")

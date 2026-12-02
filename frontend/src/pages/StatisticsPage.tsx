@@ -1,15 +1,15 @@
-import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useState } from "react";
 
 import type {
-  AircraftCategoryKey,
-  CategoryInfo,
   ProfilePeriod,
   ProfileStatistics,
   StatisticsFilters,
   TimelineStatistics,
 } from "../api/statistics";
-import StackedBarChart, { type ChartBar, type ChartSeries } from "../components/StackedBarChart";
+import ChoiceGroup from "../components/ChoiceGroup";
+import PeriodNavigator from "../components/PeriodNavigator";
+import StackedBarChart, { type ChartBar } from "../components/StackedBarChart";
+import { displayedData } from "../hooks/useAbortableRequest";
 import { useSites } from "../hooks/useSites";
 import {
   useProfileStatistics,
@@ -27,21 +27,11 @@ import {
   periodRange,
   periodStart,
   shiftDays,
-  shiftPeriod,
   slotLabels,
   todayIso,
   type CalendarView,
 } from "../utils/statistics";
-
-/** Couleurs fixes par catégorie (palette validée, voir index.css). */
-const CATEGORY_COLORS: Record<AircraftCategoryKey, string> = {
-  jet: "var(--chart-jet)",
-  turboprop: "var(--chart-turboprop)",
-  piston: "var(--chart-piston)",
-  helicopter: "var(--chart-helicopter)",
-  other: "var(--chart-other)",
-  unknown: "var(--chart-unknown)",
-};
+import { toSeries } from "../utils/categories";
 
 const VIEWS: { value: CalendarView; label: string }[] = [
   { value: "day", label: "Jour" },
@@ -49,14 +39,6 @@ const VIEWS: { value: CalendarView; label: string }[] = [
   { value: "month", label: "Mois" },
   { value: "year", label: "Année" },
 ];
-
-/** Bouton de retour à la période en cours. */
-const CURRENT_PERIOD_LABELS: Record<CalendarView, string> = {
-  day: "Aujourd'hui",
-  week: "Cette semaine",
-  month: "Ce mois-ci",
-  year: "Cette année",
-};
 
 /** En-tête de la colonne de tranche dans le tableau de données. */
 const BUCKET_HEADERS: Record<CalendarView, string> = {
@@ -99,55 +81,12 @@ const PROFILE_RANGE_DAYS: Record<ProfileRange, number> = {
   all: MAX_PERIOD_DAYS,
 };
 
-function toSeries(categories: CategoryInfo[]): ChartSeries[] {
-  return categories.map((category) => ({
-    key: category.key,
-    label: category.label,
-    color: CATEGORY_COLORS[category.key] ?? CATEGORY_COLORS.unknown,
-  }));
-}
-
 function hoursLabel(hours: number): string {
   return `${formatNumber(hours)} h de collecte`;
 }
 
 function plural(count: number, word: string): string {
   return `${count} ${word}${count > 1 ? "s" : ""}`;
-}
-
-function ChoiceGroup<T extends string>({
-  label,
-  options,
-  value,
-  onChange,
-}: {
-  label: string;
-  options: { value: T; label: string }[];
-  value: T;
-  onChange: (value: T) => void;
-}) {
-  return (
-    <div className="quick-values" role="group" aria-label={label}>
-      {options.map((option) => (
-        <button
-          key={option.value}
-          type="button"
-          className={`chip${option.value === value ? " chip--selected" : ""}`}
-          aria-pressed={option.value === value}
-          onClick={() => onChange(option.value)}
-        >
-          {option.label}
-        </button>
-      ))}
-    </div>
-  );
-}
-
-/** Données à afficher : réponse courante, ou précédente pendant un rechargement. */
-function displayed<T>(state: StatisticsState<T>): T | null {
-  if (state.status === "ready") return state.data;
-  if (state.status === "loading") return state.previous;
-  return null;
 }
 
 function RequestStatus<T>({ state, label }: { state: StatisticsState<T>; label: string }) {
@@ -282,12 +221,11 @@ export default function StatisticsPage() {
     siteId,
   };
   const profile = useProfileStatistics(profileFilters, profilePeriod);
-  const timelineData = displayed(timeline);
-  const profileData = displayed(profile);
+  const timelineData = displayedData(timeline);
+  const profileData = displayedData(profile);
 
   const currentLabel = periodLabel(view, anchor);
   const isCurrentPeriod = dateFrom <= today && today <= dateTo;
-  const nextStart = shiftPeriod(view, anchor, 1);
 
   /** Affiche la période `nextView` contenant `day`. */
   function openPeriod(nextView: CalendarView, day: string) {
@@ -335,37 +273,7 @@ export default function StatisticsPage() {
           />
         </div>
 
-        <div className="period-nav">
-          <button
-            type="button"
-            className="button button--secondary period-nav-arrow"
-            aria-label="Période précédente"
-            onClick={() => setAnchor(shiftPeriod(view, anchor, -1))}
-          >
-            <ChevronLeft size={18} aria-hidden />
-          </button>
-          <h3 className="period-nav-label" aria-live="polite">
-            {currentLabel}
-          </h3>
-          <button
-            type="button"
-            className="button button--secondary period-nav-arrow"
-            aria-label="Période suivante"
-            disabled={nextStart > today}
-            onClick={() => setAnchor(nextStart)}
-          >
-            <ChevronRight size={18} aria-hidden />
-          </button>
-          {!isCurrentPeriod && (
-            <button
-              type="button"
-              className="button button--secondary period-nav-today"
-              onClick={() => setAnchor(today)}
-            >
-              {CURRENT_PERIOD_LABELS[view]}
-            </button>
-          )}
-        </div>
+        <PeriodNavigator view={view} anchor={anchor} today={today} onAnchorChange={setAnchor} />
 
         <RequestStatus state={timeline} label="de l'évolution" />
         {timelineData && (

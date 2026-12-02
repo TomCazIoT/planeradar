@@ -1081,3 +1081,66 @@ button {
     margin-left: 0;
   }
 }
+
+/* Trajectoires */
+
+.alert--warning {
+  color: #7a4f10;
+  background: #fdf3e4;
+  border: 1px solid #f4dcb4;
+}
+
+.tracks-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+  align-items: flex-end;
+  margin-bottom: var(--space-3);
+}
+
+.tracks-toolbar .period-nav {
+  flex: 1;
+  margin-bottom: var(--space-4);
+}
+
+.tracks-site {
+  width: min(100%, 260px);
+}
+
+.tracks-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: var(--space-3);
+}
+
+.tracks-legend-item {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  color: var(--color-text);
+}
+
+.tracks-legend-item--off {
+  color: var(--color-text-muted);
+  text-decoration: line-through;
+}
+
+.tracks-legend-item--off .chart-swatch {
+  opacity: 0.3;
+}
+
+.map--tracks {
+  height: 520px;
+}
+
+/* Fond désaturé et éclairci : les tracés colorés restent lisibles (DESIGN.md §5.1). */
+.map--tracks .leaflet-tile-pane {
+  filter: grayscale(0.9) brightness(1.08) contrast(0.85);
+}
+
+@media (max-width: 900px) {
+  .map--tracks {
+    height: 380px;
+  }
+}

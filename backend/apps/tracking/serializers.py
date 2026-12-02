@@ -5,7 +5,7 @@ from __future__ import annotations
 from rest_framework import serializers
 
 from apps.sites.models import Site
-from apps.tracking import statistics
+from apps.tracking import statistics, tracks
 from apps.tracking.models import Aircraft, Passage, Position
 
 
@@ -161,3 +161,25 @@ class TimelineQuerySerializer(StatisticsQuerySerializer):
 
 class ProfileQuerySerializer(StatisticsQuerySerializer):
     period = serializers.ChoiceField(choices=[item.value for item in statistics.ProfilePeriod])
+
+
+class TracksQuerySerializer(serializers.Serializer):
+    """Période (jours locaux, bornes incluses) des trajectoires d'un site."""
+
+    date_from = serializers.DateField()
+    date_to = serializers.DateField()
+
+    def validate(self, attrs: dict) -> dict:
+        if attrs["date_from"] > attrs["date_to"]:
+            raise serializers.ValidationError(
+                {"date_to": "La date de fin doit être postérieure à la date de début."}
+            )
+        if (attrs["date_to"] - attrs["date_from"]).days + 1 > tracks.MAX_TRACK_PERIOD_DAYS:
+            raise serializers.ValidationError(
+                {
+                    "date_from": (
+                        f"La période ne peut pas dépasser {tracks.MAX_TRACK_PERIOD_DAYS} jours."
+                    )
+                }
+            )
+        return attrs

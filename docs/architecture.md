@@ -93,9 +93,12 @@ backend/
 
 ### Application `tracking`
 
-- `models.py` : `Aircraft`, `Passage`, `Position`, `AircraftLastState`.
+- `models.py` : `Aircraft`, `Passage`, `Position`, `TrackPoint`, `AircraftLastState`.
 - `engine.py` : moteur pur de détection (hystérésis, interpolation).
 - `services.py` : persistance des passages et mise à jour des états.
+- `tracks.py` : points de trajectoire autour des sites (enregistrement,
+  rattachement aux passages, purge, lecture pour la carte).
+- `statistics.py` : statistiques temporelles (évolution, profils moyens).
 
 Les prochaines applications métier (`aircraft`, `passages`) seront ajoutées
 aux phases 3 à 5, avec leurs propres modèles, services et tests.
@@ -113,6 +116,30 @@ aux phases 3 à 5, avec leurs propres modèles, services et tests.
   dernière observation ; aucune sortie n'est inventée. Une collecte en échec
   n'interrompt rien.
 - Une observation déjà traitée ou plus ancienne est ignorée.
+
+### Trajectoires (`TrackPoint`)
+
+`Position` ne contient que les positions utiles au passage (dans le rayon,
+plus l'observation de sortie et les points interpolés) : elle alimente les
+statistiques du passage et la détection d'interruption. Pour dessiner la
+trajectoire complète, chaque observation à moins de `rayon + COLLECTION_MARGIN_M`
+d'un site est aussi enregistrée comme `TrackPoint`, sans passer par le moteur
+de détection :
+
+- unicité (site, aéronef, heure d'observation) : un traitement répété ne crée
+  pas de doublon ;
+- rattachement au passage du même site et du même aéronef : en amont à son
+  ouverture, en aval après sa sortie, tant que deux points consécutifs sont
+  séparés d'au plus 300 s (`max_gap_seconds`). Un point appartient au premier
+  passage qui le réclame ;
+- les points jamais rattachés (aéronef passé près du site sans entrer) sont
+  supprimés au bout d'une heure par la tâche `tracking.purge_track_points`
+  (toutes les 15 minutes). Les points rattachés suivent le passage.
+
+Précision : une position par collecte (60 s par défaut). Un jet traverse la
+zone de ~34 km en environ deux minutes et ne laisse que quelques points ; les
+tracés sont des lignes brisées. Seuls les passages postérieurs à la mise en
+service (décembre 2026) ont des points de trajectoire.
 
 ### Modèle `Site`
 

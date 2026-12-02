@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 
 import { fetchPassages, type Passage, type PassageFilters } from "../api/passages";
+import ChoiceGroup from "../components/ChoiceGroup";
+import PassageTracksView from "../components/PassageTracksView";
 import { useSites } from "../hooks/useSites";
 
 const STATUS_LABELS: Record<Passage["status"], string> = {
@@ -27,7 +29,39 @@ function formatDateTime(value: string): string {
   });
 }
 
+type JournalView = "liste" | "carte";
+
+const JOURNAL_VIEWS: { value: JournalView; label: string }[] = [
+  { value: "liste", label: "Liste" },
+  { value: "carte", label: "Carte" },
+];
+
 export default function PassagesPage() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const view: JournalView = searchParams.get("vue") === "carte" ? "carte" : "liste";
+
+  return (
+    <>
+      <header className="page-header">
+        <div>
+          <h1>Journal des passages</h1>
+          <p className="page-subtitle">
+            Historique des aéronefs détectés dans vos zones de surveillance.
+          </p>
+        </div>
+        <ChoiceGroup
+          label="Affichage du journal"
+          options={JOURNAL_VIEWS}
+          value={view}
+          onChange={(next) => setSearchParams(next === "carte" ? { vue: "carte" } : {})}
+        />
+      </header>
+      {view === "carte" ? <PassageTracksView /> : <PassageListView />}
+    </>
+  );
+}
+
+function PassageListView() {
   const { state: sitesState } = useSites();
   const sites = sitesState.status === "ready" ? sitesState.sites : [];
 
@@ -58,15 +92,6 @@ export default function PassagesPage() {
 
   return (
     <>
-      <header className="page-header">
-        <div>
-          <h1>Journal des passages</h1>
-          <p className="page-subtitle">
-            Historique des aéronefs détectés dans vos zones de surveillance.
-          </p>
-        </div>
-      </header>
-
       <section className="card">
         <div className="form-grid">
           <div className="field">

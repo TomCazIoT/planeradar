@@ -21,6 +21,7 @@ from apps.tracking.engine import (
     evaluate_observation,
 )
 from apps.tracking.models import Aircraft, AircraftLastState, AircraftMetadata, Passage, Position
+from apps.tracking.tracks import link_track_point, record_track_point
 
 
 def _to_last_observation(
@@ -138,7 +139,13 @@ def process_aircraft(
 
     # Lu une seule fois : tous les sites comparent avec la même position précédente.
     previous_model = AircraftLastState.objects.filter(icao24=state.icao24).first()
-    new_states = [_process_site(site, aircraft, state, previous_model, config) for site in sites]
+    new_states = []
+    for site in sites:
+        new_states.append(_process_site(site, aircraft, state, previous_model, config))
+        # Après la détection : un passage tout juste ouvert peut réclamer le point.
+        point = record_track_point(site, aircraft, state)
+        if point is not None:
+            link_track_point(point, max_gap_seconds=config.max_gap_seconds)
 
     observed_at = state.time_position or state.last_contact
     if not state.has_position() or observed_at is None or not new_states:

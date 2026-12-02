@@ -20,6 +20,7 @@ Préfixe : `/api/`. Les réponses sont en JSON. Les listes sont paginées
 | `PATCH` | `/api/sites/{id}/` | Modification partielle. |
 | `DELETE` | `/api/sites/{id}/` | Archivage logique. Réponse `204`. |
 | `POST` | `/api/geocoding/search/` | Recherche explicite d'adresses. |
+| `GET` | `/api/sites/{id}/tracks/` | Trajectoires des passages d'un site sur une période (366 jours au plus). |
 | `GET` | `/api/statistics/timeline/` | Passages par tranche (heure, jour, semaine, mois) et par catégorie d'aéronef. |
 | `GET` | `/api/statistics/profile/` | Nombre moyen de passages par heure, jour de la semaine ou mois. |
 
@@ -138,6 +139,52 @@ GET /api/system/opensky/
 `configured` vaut `false` si `OPENSKY_CLIENT_ID` ou `OPENSKY_CLIENT_SECRET` est
 vide ; dans ce cas aucune requête n'est émise. `quota` vaut `null` tant qu'aucune
 requête OpenSky n'a été effectuée par le processus courant.
+
+### Trajectoires
+
+```http
+GET /api/sites/1/tracks/?date_from=2026-11-30&date_to=2026-12-06
+```
+
+`date_from`, `date_to` : jours locaux inclus, obligatoires, 366 jours au plus
+(`400` sinon). `404` si le site n'existe pas. Les passages sont ceux commencés
+dans la période, du plus ancien au plus récent ; au-delà de 5000, seuls les
+5000 premiers sont renvoyés et `truncated` vaut `true`. Les coordonnées sont
+arrondies à 5 décimales (environ 1 m).
+
+```json
+{
+  "site": { "id": 1, "name": "Domicile", "latitude": 44.8, "longitude": -0.59, "radius_m": 2000 },
+  "timezone": "Europe/Paris",
+  "categories": [{ "key": "jet", "label": "Jet" }, "…"],
+  "passage_count": 24,
+  "truncated": false,
+  "tracks": [
+    {
+      "passage_id": 42,
+      "icao24": "3c6444",
+      "callsign": "AFR123",
+      "category": "jet",
+      "status": "CLOSED",
+      "started_at": "2026-12-01T10:02:31+01:00",
+      "ended_at": "2026-12-01T10:03:10+01:00",
+      "points": [
+        {
+          "latitude": 44.75,
+          "longitude": -0.70,
+          "observed_at": "2026-12-01T10:01:00+01:00",
+          "interpolated": false
+        }
+      ]
+    }
+  ]
+}
+```
+
+`points` fusionne, dans l'ordre chronologique, les points de trajectoire
+autour du site et les positions du passage ; une même observation n'apparaît
+qu'une fois. `interpolated` marque une position estimée (entrée ou sortie du
+rayon), jamais mesurée. `points` peut être vide.
 
 ### Statistiques
 

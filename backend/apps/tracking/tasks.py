@@ -4,8 +4,10 @@ import requests
 from celery.signals import worker_ready
 from django.core.cache import cache
 from django.db import DatabaseError
+from django.utils import timezone
 
 from apps.tracking.aircraft_metadata import import_from_url
+from apps.tracking.tracks import purge_unlinked_track_points
 from celery import shared_task
 
 LOCK_KEY = "aircraft-db:lock"
@@ -36,3 +38,9 @@ def import_aircraft_metadata() -> None:
 def schedule_startup_import(**kwargs) -> None:
     """Vérifie la base au démarrage : la planification seule peut être manquée."""
     import_aircraft_metadata.apply_async(countdown=STARTUP_DELAY)
+
+
+@shared_task(name="tracking.purge_track_points", max_retries=0)
+def purge_track_points() -> int:
+    """Supprime les points de trajectoire jamais rattachés à un passage."""
+    return purge_unlinked_track_points(now=timezone.now())

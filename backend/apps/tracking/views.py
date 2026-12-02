@@ -13,7 +13,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.sites.models import Site
-from apps.tracking import statistics
+from apps.tracking import statistics, tracks
 from apps.tracking.models import Aircraft, Passage, Position
 from apps.tracking.serializers import (
     AircraftSerializer,
@@ -23,6 +23,7 @@ from apps.tracking.serializers import (
     PositionSerializer,
     ProfileQuerySerializer,
     TimelineQuerySerializer,
+    TracksQuerySerializer,
 )
 
 
@@ -206,3 +207,21 @@ class ProfileStatisticsView(APIView):
         serializer.is_valid(raise_exception=True)
         period = statistics.ProfilePeriod(serializer.validated_data["period"])
         return Response(statistics.build_profile(serializer.to_query(), period))
+
+
+class SiteTracksView(APIView):
+    """Trajectoires des passages d'un site sur une période (une année au plus)."""
+
+    def get(self, request: Request, site_id: int) -> Response:
+        try:
+            site = Site.objects.get(id=site_id)
+        except Site.DoesNotExist:
+            return Response({"detail": "Site introuvable."}, status=status.HTTP_404_NOT_FOUND)
+        serializer = TracksQuerySerializer(data=request.query_params)
+        serializer.is_valid(raise_exception=True)
+        query = tracks.TrackQuery(
+            site=site,
+            date_from=serializer.validated_data["date_from"],
+            date_to=serializer.validated_data["date_to"],
+        )
+        return Response(tracks.build_site_tracks(query))

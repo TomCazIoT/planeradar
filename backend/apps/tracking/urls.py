@@ -8,6 +8,7 @@ from apps.tracking.views import (
     ProfileStatisticsView,
     SitePassagesView,
     SiteStatisticsView,
+    SiteTracksView,
     TimelineStatisticsView,
 )
 
@@ -28,6 +29,7 @@ urlpatterns = [
     path("aircraft/<str:icao24>/passages/", aircraft_passages, name="aircraft-passages"),
     path("sites/<int:site_id>/passages/", SitePassagesView.as_view(), name="site-passages"),
     path("sites/<int:site_id>/statistics/", SiteStatisticsView.as_view(), name="site-statistics"),
+    path("sites/<int:site_id>/tracks/", SiteTracksView.as_view(), name="site-tracks"),
     path("statistics/timeline/", TimelineStatisticsView.as_view(), name="statistics-timeline"),
     path("statistics/profile/", ProfileStatisticsView.as_view(), name="statistics-profile"),
 ]

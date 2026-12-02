@@ -109,6 +109,54 @@ class Position(models.Model):
         return f"{self.passage_id} @ {self.observed_at.isoformat()}"
 
 
+class TrackPoint(models.Model):
+    """Position observée autour d'un site (rayon + marge de collecte).
+
+    Sert uniquement à dessiner les trajectoires : les statistiques et la
+    détection des passages reposent sur ``Position``. Un point est rattaché au
+    passage qu'il précède ou suit de près ; les points jamais rattachés sont
+    purgés (voir ``apps.tracking.tracks``).
+    """
+
+    site = models.ForeignKey(Site, on_delete=models.CASCADE, related_name="track_points")
+    aircraft = models.ForeignKey(Aircraft, on_delete=models.CASCADE, related_name="track_points")
+    passage = models.ForeignKey(
+        Passage,
+        on_delete=models.CASCADE,
+        related_name="track_points",
+        null=True,
+        blank=True,
+    )
+    position = gis_models.PointField("position", geography=True, srid=4326)
+    observed_at = models.DateTimeField("observée le")
+    altitude_baro_m = models.FloatField("altitude barométrique (m)", null=True, blank=True)
+    altitude_geo_m = models.FloatField("altitude géométrique (m)", null=True, blank=True)
+    velocity_mps = models.FloatField("vitesse (m/s)", null=True, blank=True)
+    heading_deg = models.FloatField("cap (°)", null=True, blank=True)
+    created_at = models.DateTimeField("créé le", auto_now_add=True)
+
+    class Meta:
+        verbose_name = "point de trajectoire"
+        verbose_name_plural = "points de trajectoire"
+        ordering = ["observed_at"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["site", "aircraft", "observed_at"], name="trackpoint_unique_observation"
+            )
+        ]
+        indexes = [
+            models.Index(fields=["passage", "observed_at"], name="trackpoint_passage_time_idx"),
+            models.Index(
+                fields=["observed_at"],
+                name="trackpoint_unlinked_idx",
+                condition=models.Q(passage__isnull=True),
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.aircraft_id} @ {self.site_id} {self.observed_at.isoformat()}"
+
+
 class AircraftMetadata(models.Model):
     """Métadonnées issues de la base aéronefs OpenSky (stockage local)."""
 
