@@ -1,8 +1,10 @@
 """Tests de l'authentification par session et de la protection CSRF."""
 
 import pytest
+from django.conf import settings
 from django.contrib.auth.models import User
 from django.core.management import call_command
+from django.test import override_settings
 from django.urls import reverse
 from rest_framework.test import APIClient
 
@@ -62,6 +64,53 @@ def test_login_accepts_local_browser_origin() -> None:
     )
 
     assert response.status_code == 200
+
+
+def test_login_without_remember_me_expires_at_browser_close() -> None:
+    User.objects.create_user(username="pilot", password="correct-password")
+    client = APIClient()
+
+    response = client.post(
+        reverse("system:login"),
+        {"username": "pilot", "password": "correct-password"},
+        format="json",
+    )
+
+    assert response.status_code == 200
+    assert client.session.get_expire_at_browser_close() is True
+    session_cookie = response.cookies[settings.SESSION_COOKIE_NAME]
+    assert session_cookie["max-age"] == ""
+    assert session_cookie["expires"] == ""
+
+
+@override_settings(SESSION_COOKIE_AGE=3600)
+def test_login_with_remember_me_sets_persistent_session_cookie() -> None:
+    User.objects.create_user(username="pilot", password="correct-password")
+    client = APIClient()
+
+    response = client.post(
+        reverse("system:login"),
+        {"username": "pilot", "password": "correct-password", "remember_me": True},
+        format="json",
+    )
+
+    assert response.status_code == 200
+    assert response.json() == {"authenticated": True, "username": "pilot"}
+    assert client.session.get_expire_at_browser_close() is False
+    assert response.cookies[settings.SESSION_COOKIE_NAME]["max-age"] == 3600
+
+
+def test_login_rejects_invalid_remember_me_value() -> None:
+    User.objects.create_user(username="pilot", password="correct-password")
+
+    response = APIClient().post(
+        reverse("system:login"),
+        {"username": "pilot", "password": "correct-password", "remember_me": "peut-être"},
+        format="json",
+    )
+
+    assert response.status_code == 400
+    assert "remember_me" in response.json()
 
 
 def test_logout_requires_authenticated_session_and_csrf() -> None:

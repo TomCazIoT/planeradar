@@ -22,6 +22,7 @@ admin manquantes sans remplacer un mot de passe déjà défini.
 | `DJANGO_LOG_LEVEL` | `INFO` | Niveau des journaux Python. |
 | `TIME_ZONE` | `Europe/Paris` | Fuseau d'affichage et d'exécution. |
 | `SESSION_COOKIE_SECURE` | `False` | Envoie le cookie de session uniquement sur HTTPS. À activer dès que l'accès est servi en HTTPS. |
+| `SESSION_COOKIE_AGE` | `1209600` | Durée, en secondes, d'une session ouverte avec « Rester connecté » (14 jours par défaut). Sans cette option, la session expire à la fermeture du navigateur. |
 | `CSRF_COOKIE_SECURE` | `False` | Envoie le cookie CSRF uniquement sur HTTPS. À activer avec `SESSION_COOKIE_SECURE` derrière TLS. |
 | `AIRTRACKER_ADMIN_USERNAME` | `admin` | Nom du superutilisateur initial, créé uniquement s'il n'existe pas. |
 | `AIRTRACKER_ADMIN_EMAIL` | `admin@localhost` | Adresse du superutilisateur initial. |

@@ -15,6 +15,7 @@ from rest_framework.views import APIView
 class CredentialsSerializer(serializers.Serializer):
     username = serializers.CharField(max_length=150)
     password = serializers.CharField(trim_whitespace=False, write_only=True)
+    remember_me = serializers.BooleanField(default=False, write_only=True)
 
 
 class CsrfTokenView(APIView):
@@ -50,7 +51,11 @@ class LoginView(APIView):
     def post(self, request: Request) -> Response:
         serializer = CredentialsSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        user = authenticate(request, **serializer.validated_data)
+        user = authenticate(
+            request,
+            username=serializer.validated_data["username"],
+            password=serializer.validated_data["password"],
+        )
         if user is None:
             return Response(
                 {"detail": "Nom d'utilisateur ou mot de passe incorrect."},
@@ -58,6 +63,9 @@ class LoginView(APIView):
             )
 
         login(request, user)
+        # Sans « rester connecté », le cookie de session expire à la fermeture
+        # du navigateur. Sinon, il persiste SESSION_COOKIE_AGE secondes.
+        request.session.set_expiry(None if serializer.validated_data["remember_me"] else 0)
         get_token(request)
         return Response({"authenticated": True, "username": user.get_username()})
 

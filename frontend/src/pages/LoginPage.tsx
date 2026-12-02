@@ -9,6 +9,7 @@ interface LoginPageProps {
 export default function LoginPage({ onAuthenticated }: LoginPageProps) {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [rememberMe, setRememberMe] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -17,7 +18,7 @@ export default function LoginPage({ onAuthenticated }: LoginPageProps) {
     setError(null);
     setSubmitting(true);
     try {
-      onAuthenticated(await login(username, password));
+      onAuthenticated(await login({ username, password, rememberMe }));
     } catch (requestError) {
       setError(requestError instanceof Error ? requestError.message : "Connexion impossible.");
     } finally {
@@ -57,6 +58,22 @@ export default function LoginPage({ onAuthenticated }: LoginPageProps) {
               value={password}
               onChange={(event) => setPassword(event.target.value)}
             />
+          </div>
+          <div className="checkbox-row">
+            <input
+              id="remember-me"
+              name="remember_me"
+              type="checkbox"
+              checked={rememberMe}
+              aria-describedby="remember-me-help"
+              onChange={(event) => setRememberMe(event.target.checked)}
+            />
+            <label htmlFor="remember-me">
+              Rester connecté
+              <span id="remember-me-help" className="field-help">
+                Sur cet appareil uniquement. À éviter sur un ordinateur partagé.
+              </span>
+            </label>
           </div>
           {error && (
             <div className="alert alert--error" role="alert">

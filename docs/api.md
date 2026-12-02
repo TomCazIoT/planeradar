@@ -10,7 +10,7 @@ Préfixe : `/api/`. Les réponses sont en JSON. Les listes sont paginées
 | `GET` | `/api/health/` | Sonde de disponibilité : PostgreSQL et Redis. `200` si tout répond, `503` sinon. |
 | `GET` | `/api/auth/session/` | État de la session et jeton CSRF; public. |
 | `GET` | `/api/auth/csrf/` | Initialise un cookie et un jeton CSRF; public. |
-| `POST` | `/api/auth/login/` | Ouvre une session Django; CSRF requis, limité à 10 tentatives par heure. |
+| `POST` | `/api/auth/login/` | Ouvre une session Django; CSRF requis, limité à 10 tentatives par heure. Corps : `username`, `password`, `remember_me` (booléen optionnel, `false` par défaut). |
 | `POST` | `/api/auth/logout/` | Ferme la session; authentification et CSRF requis. |
 | `GET` | `/api/system/status/` | État global : version, heure serveur, fuseau, contrôles PostgreSQL et Redis. |
 | `GET` | `/api/system/opensky/` | Configuration OpenSky et dernier quota connu. Aucun secret n'est renvoyé. |
@@ -24,6 +24,11 @@ Préfixe : `/api/`. Les réponses sont en JSON. Les listes sont paginées
 Toutes les routes API, sauf `/api/health/` et les routes de session, CSRF et
 connexion, exigent une session authentifiée. La connexion utilise les comptes
 Django; créer le premier compte avec `python manage.py createsuperuser`.
+
+Avec `remember_me=false`, le cookie de session expire à la fermeture du
+navigateur. Avec `remember_me=true`, il persiste `SESSION_COOKIE_AGE` secondes
+(14 jours par défaut). Dans les deux cas, la session côté serveur expire au
+plus tard après `SESSION_COOKIE_AGE`.
 
 ### Sites
 

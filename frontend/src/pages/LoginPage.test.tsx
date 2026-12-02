@@ -21,8 +21,37 @@ describe("LoginPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "Se connecter" }));
 
     await waitFor(() => {
-      expect(login).toHaveBeenCalledWith("pilot", "secret");
+      expect(login).toHaveBeenCalledWith({
+        username: "pilot",
+        password: "secret",
+        rememberMe: false,
+      });
       expect(onAuthenticated).toHaveBeenCalledWith({ authenticated: true, username: "pilot" });
+    });
+  });
+
+  it("transmet l'option rester connecté lorsqu'elle est cochée", async () => {
+    vi.mocked(login).mockResolvedValue({ authenticated: true, username: "pilot" });
+    render(<LoginPage onAuthenticated={vi.fn()} />);
+
+    const rememberMe = screen.getByRole("checkbox", { name: /Rester connecté/ });
+    expect(rememberMe).not.toBeChecked();
+
+    fireEvent.change(screen.getByLabelText("Nom d'utilisateur"), {
+      target: { value: "pilot" },
+    });
+    fireEvent.change(screen.getByLabelText("Mot de passe"), {
+      target: { value: "secret" },
+    });
+    fireEvent.click(rememberMe);
+    fireEvent.click(screen.getByRole("button", { name: "Se connecter" }));
+
+    await waitFor(() => {
+      expect(login).toHaveBeenCalledWith({
+        username: "pilot",
+        password: "secret",
+        rememberMe: true,
+      });
     });
   });
 
