@@ -39,6 +39,7 @@ class SessionView(APIView):
             {
                 "authenticated": authenticated,
                 "username": request.user.get_username() if authenticated else None,
+                "is_superuser": bool(authenticated and request.user.is_superuser),
                 "csrf_token": get_token(request),
             }
         )
@@ -70,7 +71,13 @@ class LoginView(APIView):
         # du navigateur. Sinon, il persiste SESSION_COOKIE_AGE secondes.
         request.session.set_expiry(None if serializer.validated_data["remember_me"] else 0)
         get_token(request)
-        return Response({"authenticated": True, "username": user.get_username()})
+        return Response(
+            {
+                "authenticated": True,
+                "username": user.get_username(),
+                "is_superuser": user.is_superuser,
+            }
+        )
 
 
 class LogoutView(APIView):

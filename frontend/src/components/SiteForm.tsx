@@ -25,16 +25,18 @@ function FieldError({ errors, field }: FieldErrorProps) {
 
 interface SiteFormProps {
   site?: Site;
+  /** Rayon proposé pour un nouveau site (réglages), en mètres. */
+  defaultRadius?: number;
   onSaved: (site: Site) => void;
   onCancel: () => void;
 }
 
-export default function SiteForm({ site, onSaved, onCancel }: SiteFormProps) {
+export default function SiteForm({ site, defaultRadius = 1000, onSaved, onCancel }: SiteFormProps) {
   const [name, setName] = useState(site?.name ?? "");
   const [address, setAddress] = useState(site?.address ?? "");
   const [latitude, setLatitude] = useState<number | null>(site?.latitude ?? null);
   const [longitude, setLongitude] = useState<number | null>(site?.longitude ?? null);
-  const [radius, setRadius] = useState(site?.radius_m ?? 1000);
+  const [radius, setRadius] = useState(site?.radius_m ?? defaultRadius);
   const [isActive, setIsActive] = useState(site?.is_active ?? true);
 
   const [searching, setSearching] = useState(false);

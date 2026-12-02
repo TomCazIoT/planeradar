@@ -12,6 +12,7 @@ from django.utils import timezone as dj_timezone
 
 from apps.opensky.types import AircraftState
 from apps.sites.models import Site
+from apps.system.app_settings import get_app_settings
 from apps.tracking.aircraft_metadata import apply_metadata
 from apps.tracking.engine import (
     DetectionConfig,
@@ -117,8 +118,13 @@ def process_aircraft(
     sites: Iterable[Site],
     state: AircraftState,
     config: DetectionConfig | None = None,
+    track_margin_m: float | None = None,
 ) -> None:
-    """Traite l'observation d'un aéronef pour tous les sites concernés."""
+    """Traite l'observation d'un aéronef pour tous les sites concernés.
+
+    ``track_margin_m`` : distance au-delà du rayon où les positions sont gardées
+    comme points de trajectoire (par défaut, celle des réglages).
+    """
     config = config or DetectionConfig()
     Aircraft.objects.get_or_create(
         icao24=state.icao24,
@@ -143,7 +149,7 @@ def process_aircraft(
     for site in sites:
         new_states.append(_process_site(site, aircraft, state, previous_model, config))
         # Après la détection : un passage tout juste ouvert peut réclamer le point.
-        point = record_track_point(site, aircraft, state)
+        point = record_track_point(site, aircraft, state, margin_m=track_margin_m)
         if point is not None:
             link_track_point(point, max_gap_seconds=config.max_gap_seconds)
 
@@ -259,9 +265,12 @@ def process_collected(
     collected: Iterable[tuple[AircraftState, list[int]]],
     *,
     config: DetectionConfig | None = None,
+    track_margin_m: float | None = None,
 ) -> None:
     """Traite un lot d'observations collectées."""
     config = config or DetectionConfig()
+    if track_margin_m is None:
+        track_margin_m = get_app_settings().collection_margin_m
     # Un aéronef vu par plusieurs zones : garder l'état le plus récent pour tous ses sites.
     latest: dict[str, tuple[AircraftState, set[int]]] = {}
     oldest = datetime.min.replace(tzinfo=UTC)
@@ -275,7 +284,7 @@ def process_collected(
 
     for state, site_ids in latest.values():
         sites = list(Site.objects.filter(id__in=site_ids, is_active=True).order_by("id"))
-        process_aircraft(sites=sites, state=state, config=config)
+        process_aircraft(sites=sites, state=state, config=config, track_margin_m=track_margin_m)
 
 
 @transaction.atomic

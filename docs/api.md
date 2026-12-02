@@ -12,6 +12,11 @@ Préfixe : `/api/`. Les réponses sont en JSON. Les listes sont paginées
 | `GET` | `/api/auth/csrf/` | Initialise un cookie et un jeton CSRF; public. |
 | `POST` | `/api/auth/login/` | Ouvre une session Django; CSRF requis, limité à 10 tentatives par heure. Corps : `username`, `password`, `remember_me` (booléen optionnel, `false` par défaut). |
 | `POST` | `/api/auth/logout/` | Ferme la session; authentification et CSRF requis. |
+| `GET` | `/api/system/settings/` | Réglages, valeurs initiales, bornes, paramètres système en lecture seule, `can_edit`. |
+| `PATCH` | `/api/system/settings/` | Modification partielle des réglages ; superutilisateur. |
+| `GET` | `/api/system/export/` | Export JSON des réglages et des sites ; superutilisateur. |
+| `POST` | `/api/system/import/` | Aperçu (`dry_run`) ou application d'un export ; superutilisateur. |
+| `POST` | `/api/system/reset/` | Réinitialisation par catégorie ; superutilisateur. |
 | `GET` | `/api/system/status/` | État global : version, heure serveur, fuseau, contrôles PostgreSQL et Redis. |
 | `GET` | `/api/system/opensky/` | Configuration OpenSky et dernier quota connu. Aucun secret n'est renvoyé. |
 | `GET` | `/api/sites/` | Liste des sites non archivés. |
@@ -139,6 +144,66 @@ GET /api/system/opensky/
 `configured` vaut `false` si `OPENSKY_CLIENT_ID` ou `OPENSKY_CLIENT_SECRET` est
 vide ; dans ce cas aucune requête n'est émise. `quota` vaut `null` tant qu'aucune
 requête OpenSky n'a été effectuée par le processus courant.
+
+### Configuration
+
+`GET /api/auth/session/` renvoie aussi `is_superuser`. Les réglages modifiables
+et leurs bornes :
+
+| Champ | Bornes |
+| --- | --- |
+| `collection_interval_s` | 10 à 3600 |
+| `collection_margin_m` | 0 à 50 000 |
+| `default_site_radius_m` | 1 à 50 000 |
+| `position_retention_days` | 1 à 3650, ou `null` (conservation illimitée) |
+| `unlinked_track_retention_minutes` | 5 à 1440 |
+
+Hors bornes : `400` avec le champ en erreur. Sans droits : `403`.
+
+Export (`GET /api/system/export/`, en-tête `Content-Disposition: attachment`) :
+
+```json
+{
+  "format": "airtracker-config",
+  "version": 1,
+  "exported_at": "2026-12-02T10:00:00+00:00",
+  "app_version": "0.1.0",
+  "settings": { "collection_interval_s": 60, "…": "…" },
+  "sites": [
+    {
+      "name": "Domicile",
+      "address": "…",
+      "latitude": 44.8,
+      "longitude": -0.59,
+      "radius_m": 2000,
+      "is_active": true,
+      "archived": false
+    }
+  ]
+}
+```
+
+Import (`POST /api/system/import/`) :
+
+```json
+{ "data": { "…": "contenu d'export" }, "mode": "merge", "include_settings": true, "include_sites": true, "dry_run": true }
+```
+
+`mode` : `merge` (ajouter) ou `replace` (remplacer, archive les sites absents).
+`dry_run` vaut `true` par défaut : rien n'est modifié. Format ou version
+inconnus, noms de sites en double (sans tenir compte de la casse), plus de 500
+sites ou coordonnées invalides : `400`. Réponse : `applied`,
+`settings_changes`, `sites_created`, `sites_updated`, `sites_unchanged`,
+`sites_archived`.
+
+Réinitialisation (`POST /api/system/reset/`) :
+
+```json
+{ "categories": ["history", "collections", "sites", "settings"], "confirmation": "SUPPRIMER" }
+```
+
+`sites` sans `history` : `400`. Réponse : `{"deleted": {"passages": 12, "…": 0}}`.
+La base aéronefs et les comptes ne sont jamais effacés.
 
 ### Trajectoires
 

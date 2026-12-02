@@ -3,12 +3,12 @@ import { BrowserRouter, Route, Routes } from "react-router-dom";
 
 import { fetchSession, logout, type SessionInfo } from "./api/auth";
 import AppShell from "./components/AppShell";
+import ConfigurationPage from "./pages/ConfigurationPage";
 import DashboardPage from "./pages/DashboardPage";
 import NotFoundPage from "./pages/NotFoundPage";
 import ServiceStatusPage from "./pages/ServiceStatusPage";
 import PassagesPage from "./pages/PassagesPage";
 import PassageDetailPage from "./pages/PassageDetailPage";
-import PlaceholderPage from "./pages/PlaceholderPage";
 import LoginPage from "./pages/LoginPage";
 import SitesPage from "./pages/SitesPage";
 import StatisticsPage from "./pages/StatisticsPage";
@@ -67,15 +67,7 @@ export default function App() {
           <Route path="/passages/:id" element={<PassageDetailPage />} />
           <Route path="/statistiques" element={<StatisticsPage />} />
           <Route path="/etat-du-service" element={<ServiceStatusPage />} />
-          <Route
-            path="/configuration"
-            element={
-              <PlaceholderPage
-                title="Configuration"
-                description="Réglez les paramètres de collecte, de rétention et d'affichage."
-              />
-            }
-          />
+          <Route path="/configuration" element={<ConfigurationPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </AppShell>

@@ -48,13 +48,25 @@ nouvelle tentative. Les quotas sont lus dans l'en-tête
 Sans identifiants, le client est marqué non configuré et aucune requête n'est
 émise. Le diagnostic est disponible via `GET /api/system/opensky/`.
 
-### Collecte (phases 4 à 5)
+### Collecte et rétention
 
-| Variable | Défaut | Description |
-| --- | --- | --- |
-| `COLLECTION_INTERVAL` | `60` | Intervalle cible de collecte en secondes. |
-| `DEFAULT_RADIUS_M` | `1000` | Rayon par défaut des nouveaux sites, en mètres. |
-| `POSITION_RETENTION_DAYS` | `90` | Rétention des positions de passage. |
+Ces variables ne fournissent que les **valeurs initiales** des réglages. Au
+premier accès, elles sont copiées dans la table `AppSettings` ; ensuite, seule
+la page Configuration (administrateurs) les modifie, sans redémarrage. Changer
+la variable après coup n'a plus d'effet, sauf via « Réglages » dans la
+réinitialisation, qui y revient.
+
+| Variable | Défaut | Bornes | Description |
+| --- | --- | --- | --- |
+| `COLLECTION_INTERVAL` | `60` | 10 à 3600 s | Intervalle entre deux collectes. |
+| `COLLECTION_MARGIN_M` | `15000` | 0 à 50 000 m | Distance interrogée au-delà du rayon de chaque site. |
+| `DEFAULT_RADIUS_M` | `1000` | 1 à 50 000 m | Rayon proposé aux nouveaux sites. |
+| `POSITION_RETENTION_DAYS` | `90` | 1 à 3650 jours | Positions et trajectoires des passages terminés depuis plus longtemps : supprimées chaque nuit (3 h 30). Les passages sont conservés. « Conserver indéfiniment » dans l'interface désactive la purge. |
+| `UNLINKED_TRACK_RETENTION_MINUTES` | `60` | 5 à 1440 min | Conservation des points de trajectoire jamais rattachés à un passage. |
+| `COLLECTOR_TICK_SECONDS` | `10` | — | Pas du planificateur : toutes les N secondes, la tâche de collecte vérifie si l'intervalle réglé est écoulé. Fixé au démarrage. |
+
+Restent fixés par le code : tolérance de sortie (100 m) et délai avant
+interruption d'un passage (300 s), affichés en lecture seule.
 
 ### Géocodage
 

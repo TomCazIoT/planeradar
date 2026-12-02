@@ -30,6 +30,24 @@ function readCookie(name: string): string | undefined {
   return cookie ? decodeURIComponent(cookie.slice(prefix.length)) : undefined;
 }
 
+/**
+ * Aplatit les erreurs de validation imbriquées de Django REST Framework
+ * (ex. `{"data": {"sites": [{}, {"latitude": ["…"]}]}}` → `data.sites.1.latitude`).
+ */
+function collectFieldErrors(value: unknown, path: string, target: ApiFieldErrors): void {
+  if (typeof value === "string") {
+    (target[path] ??= []).push(value);
+  } else if (Array.isArray(value)) {
+    value.forEach((item, index) =>
+      collectFieldErrors(item, typeof item === "string" ? path : `${path}.${index}`, target),
+    );
+  } else if (value && typeof value === "object") {
+    for (const [key, item] of Object.entries(value)) {
+      collectFieldErrors(item, `${path}.${key}`, target);
+    }
+  }
+}
+
 async function buildHttpError(response: Response): Promise<ApiError> {
   let payload: unknown;
 
@@ -48,11 +66,7 @@ async function buildHttpError(response: Response): Promise<ApiError> {
 
     const fieldErrors: ApiFieldErrors = {};
     for (const [field, value] of Object.entries(record)) {
-      if (Array.isArray(value)) {
-        fieldErrors[field] = value.map(String);
-      } else if (typeof value === "string") {
-        fieldErrors[field] = [value];
-      }
+      collectFieldErrors(value, field, fieldErrors);
     }
 
     const firstMessage = Object.values(fieldErrors)[0]?.[0];

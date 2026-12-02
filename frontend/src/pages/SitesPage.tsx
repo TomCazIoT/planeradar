@@ -3,6 +3,8 @@ import { useState } from "react";
 
 import { archiveSite, updateSite, type Site } from "../api/sites";
 import SiteForm from "../components/SiteForm";
+import { fetchAppSettings } from "../api/system";
+import { useAbortableRequest } from "../hooks/useAbortableRequest";
 import SitesMap from "../components/SitesMap";
 import StatusBadge from "../components/StatusBadge";
 import { useSites } from "../hooks/useSites";
@@ -22,6 +24,12 @@ export default function SitesPage() {
   const [editor, setEditor] = useState<{ site: Site | null } | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<number | null>(null);
+  // Rayon proposé aux nouveaux sites ; sans réponse, le formulaire garde 1 000 m.
+  const settingsRequest = useAbortableRequest((signal) => fetchAppSettings(signal), "settings");
+  const defaultRadius =
+    settingsRequest.status === "ready"
+      ? settingsRequest.data.settings.default_site_radius_m
+      : undefined;
 
   const sites = state.status === "ready" ? state.sites : [];
 
@@ -85,6 +93,7 @@ export default function SitesPage() {
         <SiteForm
           key={editor.site?.id ?? "new"}
           site={editor.site ?? undefined}
+          defaultRadius={defaultRadius}
           onSaved={() => {
             setEditor(null);
             reload();

@@ -1,4 +1,4 @@
-import { apiGet } from "./client";
+import { ApiError, apiGet, apiRequest } from "./client";
 
 export type CheckStatus = "ok" | "error";
 
@@ -15,4 +15,130 @@ export interface SystemStatus {
 
 export function fetchSystemStatus(signal?: AbortSignal): Promise<SystemStatus> {
   return apiGet<SystemStatus>("/api/system/status/", signal);
+}
+
+/** Réglages modifiables depuis l'interface. */
+export interface EditableSettings {
+  collection_interval_s: number;
+  collection_margin_m: number;
+  default_site_radius_m: number;
+  /** `null` : conservation illimitée. */
+  position_retention_days: number | null;
+  unlinked_track_retention_minutes: number;
+}
+
+export type SettingName = keyof EditableSettings;
+
+export interface SettingBounds {
+  min: number;
+  max: number;
+  unit: string;
+}
+
+export interface SettingsResponse {
+  settings: EditableSettings & { updated_at: string; updated_by: string | null };
+  /** Valeurs initiales issues de l'environnement. */
+  defaults: EditableSettings;
+  bounds: Record<SettingName, SettingBounds>;
+  can_edit: boolean;
+  system: {
+    timezone: string;
+    app_version: string;
+    opensky_configured: boolean;
+    aircraft_db_url: string;
+    collector_tick_s: number;
+    exit_tolerance_m: number;
+    max_gap_seconds: number;
+  };
+}
+
+export interface ExportFile {
+  format: string;
+  version: number;
+  exported_at?: string;
+  app_version?: string;
+  settings: EditableSettings;
+  sites: {
+    name: string;
+    address: string;
+    latitude: number;
+    longitude: number;
+    radius_m: number;
+    is_active?: boolean;
+    archived?: boolean;
+  }[];
+}
+
+export type ImportMode = "merge" | "replace";
+
+export interface ImportOptions {
+  mode: ImportMode;
+  include_settings: boolean;
+  include_sites: boolean;
+}
+
+export interface ImportResult {
+  applied: boolean;
+  settings_changes: { field: SettingName; current: number | null; new: number | null }[];
+  sites_created: string[];
+  sites_updated: string[];
+  sites_unchanged: string[];
+  sites_archived: string[];
+}
+
+export type ResetCategory = "history" | "collections" | "sites" | "settings";
+
+function checkSettingsResponse(response: SettingsResponse): SettingsResponse {
+  if (!response?.settings || !response.bounds || !response.system) {
+    throw new ApiError("Réponse inattendue du service pour les réglages.");
+  }
+  return response;
+}
+
+export async function fetchAppSettings(signal?: AbortSignal): Promise<SettingsResponse> {
+  return checkSettingsResponse(await apiGet<SettingsResponse>("/api/system/settings/", signal));
+}
+
+export async function updateAppSettings(
+  changes: Partial<EditableSettings>,
+): Promise<SettingsResponse> {
+  return checkSettingsResponse(
+    await apiRequest<SettingsResponse>("/api/system/settings/", { method: "PATCH", body: changes }),
+  );
+}
+
+export function fetchExport(): Promise<ExportFile> {
+  return apiGet<ExportFile>("/api/system/export/");
+}
+
+export function importConfiguration(
+  data: ExportFile,
+  options: ImportOptions,
+  dryRun: boolean,
+): Promise<ImportResult> {
+  return apiRequest<ImportResult>("/api/system/import/", {
+    method: "POST",
+    body: { data, ...options, dry_run: dryRun },
+  });
+}
+
+export function resetData(
+  categories: ResetCategory[],
+  confirmation: string,
+): Promise<{ deleted: Record<string, number> }> {
+  return apiRequest("/api/system/reset/", { method: "POST", body: { categories, confirmation } });
+}
+
+/** Lit un fichier d'export choisi par l'utilisateur (contrôle minimal, le backend valide). */
+export async function readExportFile(file: File): Promise<ExportFile> {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(await file.text());
+  } catch {
+    throw new ApiError("Ce fichier n'est pas un JSON valide.");
+  }
+  if (!parsed || typeof parsed !== "object" || !("sites" in parsed) || !("settings" in parsed)) {
+    throw new ApiError("Ce fichier n'est pas un export AirTracker.");
+  }
+  return parsed as ExportFile;
 }

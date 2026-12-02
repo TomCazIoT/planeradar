@@ -3,6 +3,8 @@ import { apiGet, apiRequest } from "./client";
 export interface SessionInfo {
   authenticated: boolean;
   username: string | null;
+  /** Compte administrateur (superutilisateur) : configuration modifiable. */
+  is_superuser?: boolean;
   csrf_token: string;
 }
 

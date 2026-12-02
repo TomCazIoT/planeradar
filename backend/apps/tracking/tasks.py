@@ -1,13 +1,16 @@
 """Tâches Celery liées aux aéronefs."""
 
+from datetime import timedelta
+
 import requests
 from celery.signals import worker_ready
 from django.core.cache import cache
 from django.db import DatabaseError
 from django.utils import timezone
 
+from apps.system.app_settings import get_app_settings
 from apps.tracking.aircraft_metadata import import_from_url
-from apps.tracking.tracks import purge_unlinked_track_points
+from apps.tracking.tracks import purge_expired_trajectories, purge_unlinked_track_points
 from celery import shared_task
 
 LOCK_KEY = "aircraft-db:lock"
@@ -43,4 +46,13 @@ def schedule_startup_import(**kwargs) -> None:
 @shared_task(name="tracking.purge_track_points", max_retries=0)
 def purge_track_points() -> int:
     """Supprime les points de trajectoire jamais rattachés à un passage."""
-    return purge_unlinked_track_points(now=timezone.now())
+    minutes = get_app_settings().unlinked_track_retention_minutes
+    return purge_unlinked_track_points(now=timezone.now(), older_than=timedelta(minutes=minutes))
+
+
+@shared_task(name="tracking.purge_expired_trajectories", max_retries=0)
+def purge_old_trajectories() -> dict[str, int]:
+    """Applique la rétention des positions et trajectoires réglée dans l'interface."""
+    return purge_expired_trajectories(
+        now=timezone.now(), retention_days=get_app_settings().position_retention_days
+    )

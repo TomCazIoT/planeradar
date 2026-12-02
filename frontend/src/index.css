@@ -1144,3 +1144,116 @@ button {
     height: 380px;
   }
 }
+
+/* Configuration */
+
+.alert--success {
+  color: #1f5f56;
+  background: #e7f5f2;
+  border: 1px solid #c4e6df;
+}
+
+.form-actions--start {
+  justify-content: flex-start;
+  padding-top: var(--space-2);
+  border-top: 0;
+}
+
+.settings-readonly {
+  margin-bottom: var(--space-3);
+}
+
+.settings-group {
+  min-width: 0;
+  margin: 0 0 var(--space-4);
+  padding: 0;
+  border: 0;
+}
+
+.settings-group legend {
+  margin-bottom: var(--space-3);
+  padding: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.settings-field {
+  max-width: 640px;
+}
+
+.settings-input input {
+  max-width: 180px;
+}
+
+.settings-inline-check {
+  display: inline-flex;
+  gap: var(--space-2);
+  align-items: center;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.settings-subtitle {
+  margin: var(--space-4) 0 var(--space-3);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.settings-system {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: var(--space-3) var(--space-5);
+  margin: var(--space-3) 0 0;
+}
+
+.settings-system dt {
+  color: var(--color-text-muted);
+  font-size: 12px;
+}
+
+.settings-system dd {
+  margin: 2px 0 0;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.import-summary {
+  display: grid;
+  gap: var(--space-2);
+  margin: var(--space-2) 0;
+  font-size: 14px;
+}
+
+.import-summary dt {
+  font-weight: 600;
+}
+
+.import-summary dd {
+  margin: 0;
+}
+
+.import-summary ul {
+  padding-left: var(--space-4);
+  list-style: disc;
+}
+
+.danger-zone {
+  border-color: #f3d4d4;
+}
+
+.settings-inline-check input {
+  width: auto;
+  margin: 0;
+}
+
+/* Case ou bouton radio dont le libellé englobe un texte d'aide. */
+.checkbox-row > span {
+  display: flex;
+  flex-direction: column;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.checkbox-row > span .field-help {
+  font-weight: 400;
+}

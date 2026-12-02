@@ -35,6 +35,7 @@ from django.db.models import Max, Prefetch
 
 from apps.opensky.types import AircraftState
 from apps.sites.models import Site
+from apps.system.app_settings import get_app_settings
 from apps.tracking.engine import haversine_distance_m
 from apps.tracking.models import Aircraft, Passage, Position, TrackPoint
 from apps.tracking.statistics import categories_payload, classify_aircraft
@@ -63,7 +64,8 @@ def record_track_point(
     observed_at = state.time_position or state.last_contact
     if not state.has_position() or observed_at is None:
         return None
-    margin_m = settings.COLLECTION_MARGIN_M if margin_m is None else margin_m
+    if margin_m is None:
+        margin_m = get_app_settings().collection_margin_m
     distance = haversine_distance_m(
         state.latitude,  # type: ignore[arg-type]
         state.longitude,  # type: ignore[arg-type]
@@ -234,3 +236,17 @@ def build_site_tracks(query: TrackQuery, *, limit: int = MAX_TRACKS) -> dict[str
             for passage in passages[:limit]
         ],
     }
+
+
+def purge_expired_trajectories(*, now: datetime, retention_days: int | None) -> dict[str, int]:
+    """Supprime positions et points de trajectoire des passages terminés depuis plus de N jours.
+
+    Les passages eux-mêmes (heures, statistiques) sont conservés. ``None`` :
+    conservation illimitée.
+    """
+    if retention_days is None:
+        return {"positions": 0, "track_points": 0}
+    expired = Passage.objects.filter(ended_at__lt=now - timedelta(days=retention_days))
+    positions, _ = Position.objects.filter(passage__in=expired).delete()
+    track_points, _ = TrackPoint.objects.filter(passage__in=expired).delete()
+    return {"positions": positions, "track_points": track_points}

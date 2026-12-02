@@ -196,6 +196,12 @@ AIRCRAFT_DB_URL = os.environ.get("AIRCRAFT_DB_URL") or (
 COLLECTION_INTERVAL = env_int("COLLECTION_INTERVAL", 60)
 # Marge interrogée autour du rayon de chaque site (environ 60 s de vol à 250 m/s).
 COLLECTION_MARGIN_M = env_int("COLLECTION_MARGIN_M", 15_000)
+# Valeurs initiales des réglages modifiables depuis l'interface (AppSettings).
+DEFAULT_SITE_RADIUS_M = env_int("DEFAULT_RADIUS_M", 1000)
+POSITION_RETENTION_DAYS = env_int("POSITION_RETENTION_DAYS", 90)
+UNLINKED_TRACK_RETENTION_MINUTES = env_int("UNLINKED_TRACK_RETENTION_MINUTES", 60)
+# Pas du planificateur : la collecte n'est lancée que si l'intervalle réglé est écoulé.
+COLLECTOR_TICK_SECONDS = env_int("COLLECTOR_TICK_SECONDS", 10)
 
 CELERY_BROKER_URL = os.environ.get("CELERY_BROKER_URL", "redis://redis:6379/1")
 CELERY_RESULT_BACKEND = os.environ.get("CELERY_RESULT_BACKEND", "redis://redis:6379/2")
@@ -209,7 +215,7 @@ CELERY_TASK_ROUTES = {"collector.run_collection": {"queue": "collector"}}
 CELERY_BEAT_SCHEDULE = {
     "collector-run-collection": {
         "task": "collector.run_collection",
-        "schedule": COLLECTION_INTERVAL,
+        "schedule": COLLECTOR_TICK_SECONDS,
     },
     "aircraft-import-metadata": {
         "task": "aircraft.import_metadata",
@@ -218,6 +224,10 @@ CELERY_BEAT_SCHEDULE = {
     "tracking-purge-track-points": {
         "task": "tracking.purge_track_points",
         "schedule": 15 * 60,
+    },
+    "tracking-purge-expired-trajectories": {
+        "task": "tracking.purge_expired_trajectories",
+        "schedule": crontab(hour=3, minute=30),
     },
 }
 

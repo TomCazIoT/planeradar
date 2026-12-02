@@ -46,12 +46,12 @@ class CollectionResult:
     observed_site_ids: list[int] = field(default_factory=list)  # zones ayant répondu
 
 
-def _site_bounding_box(site: Site) -> BoundingBox:
+def _site_bounding_box(site: Site, margin_m: float) -> BoundingBox:
     return bounding_box_for_site(
         latitude=site.location.y,
         longitude=site.location.x,
         # Au-delà du rayon, pour observer les approches et les sorties.
-        radius_m=site.radius_m + settings.COLLECTION_MARGIN_M,
+        radius_m=site.radius_m + margin_m,
     )
 
 
@@ -90,11 +90,18 @@ def build_collection_zones(
     *,
     max_area_sq_deg: float = DEFAULT_MAX_ZONE_AREA_SQ_DEG,
     merge_margin_deg: float = DEFAULT_MERGE_MARGIN_DEG,
+    margin_m: float | None = None,
 ) -> list[CollectionZone]:
-    """Regroupe les sites proches pour limiter le nombre de requêtes OpenSky."""
+    """Regroupe les sites proches pour limiter le nombre de requêtes OpenSky.
+
+    ``margin_m`` : distance interrogée au-delà du rayon de chaque site
+    (par défaut ``COLLECTION_MARGIN_M``).
+    """
+    margin = settings.COLLECTION_MARGIN_M if margin_m is None else margin_m
     active_sites = [site for site in sites if getattr(site, "is_active", True)]
     zones: list[CollectionZone] = [
-        CollectionZone(sites=[site], bounding_box=_site_bounding_box(site)) for site in active_sites
+        CollectionZone(sites=[site], bounding_box=_site_bounding_box(site, margin))
+        for site in active_sites
     ]
 
     changed = True
@@ -160,6 +167,7 @@ def collect_once(
     sites: Iterable[Site] | None = None,
     now: datetime | None = None,
     site_loader: Callable[[], Iterable[Site]] | None = None,
+    margin_m: float | None = None,
 ) -> CollectionResult:
     """Exécute une collecte complète et enregistre une ``CollectionRun``."""
     from apps.collector.models import CollectionRun
@@ -173,7 +181,7 @@ def collect_once(
         sites = site_loader() if site_loader is not None else Site.objects.filter(is_active=True)
 
     site_list = list(sites)
-    zones = build_collection_zones(site_list)
+    zones = build_collection_zones(site_list, margin_m=margin_m)
     started_at = now or timezone.now()
 
     run = CollectionRun.objects.create(
@@ -231,3 +239,20 @@ def collect_once(
     return CollectionResult(
         run=run, zones=zones, states=deduped, observed_site_ids=observed_site_ids
     )
+
+
+def is_collection_due(
+    *,
+    now: datetime,
+    last_started_at: datetime | None,
+    interval_s: int,
+    tolerance_s: float,
+) -> bool:
+    """Indique si l'intervalle de collecte est écoulé depuis la dernière exécution.
+
+    Le planificateur déclenche la tâche à pas fixe ; ``tolerance_s`` (en
+    général un demi-pas) évite de sauter une collecte à cause de la gigue.
+    """
+    if last_started_at is None:
+        return True
+    return (now - last_started_at).total_seconds() >= interval_s - tolerance_s
