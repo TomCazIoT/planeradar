@@ -115,11 +115,11 @@ Le fichier `.env.example` sert de modèle et ne contient aucun secret.
 - [Direction artistique](DESIGN.md)
 - [Règles de développement](AGENTS.md)
 
-Site de présentation : dossier `site/` (HTML et CSS statiques), publié sur
-<https://tomcaziot.github.io/planeradar/> depuis la branche `gh-pages`.
-Après avoir commité une modification de `site/`, `make pages` met cette
-branche à jour (GitHub Pages : Settings → Pages → Deploy from a branch →
-`gh-pages`, dossier `/ (root)`).
+Site de présentation : `docs/index.html` et `docs/assets/` (HTML et CSS
+statiques), publiés sur <https://tomcaziot.github.io/planeradar/> depuis la
+branche `main` (GitHub Pages : Settings → Pages → Deploy from a branch →
+`main`, dossier `/docs`). Tout push sur `main` qui modifie `docs/` met le
+site à jour.
 
 ## État du projet
 

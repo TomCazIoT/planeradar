@@ -4,7 +4,7 @@ COMPOSE := docker compose
 .DEFAULT_GOAL := help
 
 .PHONY: help env up down build ps logs shell dbshell migrate makemigrations \
-	test-backend test-frontend lint-backend lint-frontend check config pages clean
+	test-backend test-frontend lint-backend lint-frontend check config clean
 
 help: ## Affiche cette aide
 	@awk 'BEGIN {FS = ":.*##"; printf "Commandes AirTracker :\n\n"} /^[a-zA-Z_-]+:.*##/ {printf "  %-18s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -88,14 +88,6 @@ check: lint-backend test-backend lint-frontend test-frontend ## Lance tous les c
 config: .env ## Valide la configuration Docker Compose
 	docker compose config -q
 	@echo "Configuration Docker Compose valide."
-
-pages: ## Publie site/ sur la branche gh-pages (GitHub Pages depuis une branche)
-	@if [ -n "$$(git status --porcelain -- site)" ]; then \
-		echo "site/ contient des modifications non commitées : commitez-les d'abord."; \
-		exit 1; \
-	fi
-	git subtree push --prefix site origin gh-pages
-	@echo "Publié : https://tomcaziot.github.io/planeradar/ (quelques minutes de délai)"
 
 clean: ## Supprime les artefacts locaux de test
 	rm -rf backend/.pytest_cache backend/.ruff_cache frontend/coverage frontend/dist
