@@ -1,5 +1,5 @@
 # Étape commune : bibliothèques système et dépendances de production.
-FROM python:3.13-slim-trixie AS base
+FROM python:3.15-slim-trixie AS base
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
