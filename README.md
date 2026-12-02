@@ -115,6 +115,10 @@ Le fichier `.env.example` sert de modèle et ne contient aucun secret.
 - [Direction artistique](DESIGN.md)
 - [Règles de développement](AGENTS.md)
 
+Site de présentation : dossier `site/` (HTML et CSS statiques), publié sur
+<https://tomcaziot.github.io/planeradar/> par le workflow
+`.github/workflows/pages.yml` à chaque modification de `site/` sur `main`.
+
 ## État du projet
 
 Phase 1 (socle technique) terminée : tous les services démarrent, l'API
