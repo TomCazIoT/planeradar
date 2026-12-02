@@ -1,33 +1,27 @@
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
-import { fetchPassages, type Passage, type PassageFilters } from "../api/passages";
+import { fetchPassagePage, type Passage, type PassageFilters } from "../api/passages";
 import ChoiceGroup from "../components/ChoiceGroup";
+import Pagination from "../components/Pagination";
 import PassageTracksView from "../components/PassageTracksView";
+import StatusBadge from "../components/StatusBadge";
+import { displayedData, useAbortableRequest } from "../hooks/useAbortableRequest";
 import { useSites } from "../hooks/useSites";
+import { formatDateTime, formatDuration } from "../utils/format";
 
-const STATUS_LABELS: Record<Passage["status"], string> = {
-  OPEN: "En cours",
-  CLOSED: "Clôturé",
-  INTERRUPTED: "Interrompu",
+const PAGE_SIZE = 25;
+/** Délai avant d'interroger l'API après une frappe dans un champ texte. */
+const TEXT_FILTER_DELAY_MS = 400;
+
+const STATUS: Record<
+  Passage["status"],
+  { label: string; tone: "positive" | "warning" | "neutral" }
+> = {
+  OPEN: { label: "En cours", tone: "positive" },
+  CLOSED: { label: "Clôturé", tone: "neutral" },
+  INTERRUPTED: { label: "Interrompu", tone: "warning" },
 };
-
-function formatDuration(seconds: number | null): string {
-  if (seconds === null) return "—";
-  const minutes = Math.floor(seconds / 60);
-  const rest = seconds % 60;
-  return minutes > 0 ? `${minutes} min ${rest} s` : `${rest} s`;
-}
-
-function formatDateTime(value: string): string {
-  return new Date(value).toLocaleString("fr-FR", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-}
 
 type JournalView = "liste" | "carte";
 
@@ -66,29 +60,34 @@ function PassageListView() {
   const sites = sitesState.status === "ready" ? sitesState.sites : [];
 
   const [filters, setFilters] = useState<PassageFilters>({});
-  const [passages, setPassages] = useState<Passage[]>([]);
-  const [count, setCount] = useState(0);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [text, setText] = useState({ icao24: "", callsign: "" });
+  const [page, setPage] = useState(1);
 
+  // Les champs texte n'interrogent l'API qu'une fois la frappe terminée.
   useEffect(() => {
-    const controller = new AbortController();
-
-    fetchPassages(filters, controller.signal)
-      .then((result) => {
-        setPassages(result.results);
-        setCount(result.count);
-      })
-      .catch((err) => {
-        if (controller.signal.aborted) return;
-        setError(err instanceof Error ? err.message : "Chargement impossible.");
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setLoading(false);
+    const timer = window.setTimeout(() => {
+      setFilters((current) => {
+        const icao24 = text.icao24.trim() || undefined;
+        const callsign = text.callsign.trim() || undefined;
+        if (current.icao24 === icao24 && current.callsign === callsign) return current;
+        setPage(1);
+        return { ...current, icao24, callsign };
       });
+    }, TEXT_FILTER_DELAY_MS);
+    return () => window.clearTimeout(timer);
+  }, [text]);
 
-    return () => controller.abort();
-  }, [filters]);
+  function updateFilter(changes: PassageFilters) {
+    setFilters((current) => ({ ...current, ...changes }));
+    setPage(1);
+  }
+
+  const request = useAbortableRequest(
+    (signal) => fetchPassagePage(page, PAGE_SIZE, signal, filters),
+    JSON.stringify([filters, page]),
+  );
+  const data = displayedData(request);
+  const pageCount = data ? Math.max(1, Math.ceil(data.count / PAGE_SIZE)) : 1;
 
   return (
     <>
@@ -100,10 +99,7 @@ function PassageListView() {
               id="filter-site"
               value={filters.site ?? ""}
               onChange={(event) =>
-                setFilters((prev) => ({
-                  ...prev,
-                  site: event.target.value ? Number(event.target.value) : undefined,
-                }))
+                updateFilter({ site: event.target.value ? Number(event.target.value) : undefined })
               }
             >
               <option value="">Tous</option>
@@ -119,9 +115,7 @@ function PassageListView() {
             <select
               id="filter-status"
               value={filters.status ?? ""}
-              onChange={(event) =>
-                setFilters((prev) => ({ ...prev, status: event.target.value || undefined }))
-              }
+              onChange={(event) => updateFilter({ status: event.target.value || undefined })}
             >
               <option value="">Tous</option>
               <option value="OPEN">En cours</option>
@@ -134,9 +128,10 @@ function PassageListView() {
             <input
               id="filter-icao"
               type="text"
-              value={filters.icao24 ?? ""}
+              value={text.icao24}
+              maxLength={6}
               onChange={(event) =>
-                setFilters((prev) => ({ ...prev, icao24: event.target.value || undefined }))
+                setText((current) => ({ ...current, icao24: event.target.value }))
               }
               placeholder="3c6444"
             />
@@ -146,9 +141,10 @@ function PassageListView() {
             <input
               id="filter-callsign"
               type="text"
-              value={filters.callsign ?? ""}
+              value={text.callsign}
+              maxLength={8}
               onChange={(event) =>
-                setFilters((prev) => ({ ...prev, callsign: event.target.value || undefined }))
+                setText((current) => ({ ...current, callsign: event.target.value }))
               }
               placeholder="DLH123"
             />
@@ -159,9 +155,7 @@ function PassageListView() {
               id="filter-from"
               type="date"
               value={filters.date_from ?? ""}
-              onChange={(event) =>
-                setFilters((prev) => ({ ...prev, date_from: event.target.value || undefined }))
-              }
+              onChange={(event) => updateFilter({ date_from: event.target.value || undefined })}
             />
           </div>
           <div className="field">
@@ -170,97 +164,106 @@ function PassageListView() {
               id="filter-to"
               type="date"
               value={filters.date_to ?? ""}
-              onChange={(event) =>
-                setFilters((prev) => ({ ...prev, date_to: event.target.value || undefined }))
-              }
+              onChange={(event) => updateFilter({ date_to: event.target.value || undefined })}
             />
           </div>
         </div>
       </section>
 
-      <section className="card">
+      <section className="card" aria-labelledby="journal-title">
         <div className="card-header">
-          <h2>Passages</h2>
-          <span className="muted">{count} résultat(s)</span>
+          <h2 id="journal-title">Passages</h2>
+          {data && (
+            <span className="muted tabular">
+              {data.count} passage{data.count > 1 ? "s" : ""}
+            </span>
+          )}
         </div>
 
-        {loading && <p className="muted">Chargement...</p>}
-        {error && (
+        {request.status === "error" && (
           <div className="alert alert--error" role="alert">
-            <p>{error}</p>
+            <p>{request.message}</p>
           </div>
         )}
-
-        {!loading && !error && passages.length === 0 && (
-          <p className="empty-state">Aucun passage enregistré.</p>
+        {request.status === "loading" && data === null && <p className="muted">Chargement...</p>}
+        {data && data.results.length === 0 && request.status !== "error" && (
+          <p className="empty-state">Aucun passage ne correspond à ces critères.</p>
         )}
 
-        {!loading && passages.length > 0 && (
-          <div className="table-wrapper">
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th>Site</th>
-                  <th>Aéronef</th>
-                  <th>Début</th>
-                  <th>Fin</th>
-                  <th>Durée</th>
-                  <th>Distance min.</th>
-                  <th>Statut</th>
-                </tr>
-              </thead>
-              <tbody>
-                {passages.map((passage) => (
-                  <tr key={passage.id}>
-                    <td>{passage.site_name}</td>
-                    <td>
-                      {passage.callsign || passage.icao24}
-                      <br />
-                      <span className="muted">{passage.icao24}</span>
-                    </td>
-                    <td>
-                      {formatDateTime(passage.started_at)}
-                      {passage.entry_time_estimated && (
-                        <>
-                          <br />
-                          <span className="muted">Estimée</span>
-                        </>
-                      )}
-                    </td>
-                    <td>
-                      {passage.ended_at ? formatDateTime(passage.ended_at) : "—"}
-                      {passage.status === "INTERRUPTED" && (
-                        <>
-                          <br />
-                          <span className="muted">Dernière observation</span>
-                        </>
-                      )}
-                      {passage.exit_time_estimated && (
-                        <>
-                          <br />
-                          <span className="muted">Estimée</span>
-                        </>
-                      )}
-                    </td>
-                    <td>{formatDuration(passage.duration_seconds)}</td>
-                    <td>
-                      {passage.min_distance_m !== null
-                        ? `${Math.round(passage.min_distance_m)} m`
-                        : "—"}
-                    </td>
-                    <td>
-                      <span className={`status-pill status-pill--${passage.status.toLowerCase()}`}>
-                        {STATUS_LABELS[passage.status]}
-                      </span>
-                    </td>
-                    <td>
-                      <Link to={`/passages/${passage.id}`}>Détail</Link>
-                    </td>
+        {data && data.results.length > 0 && (
+          <>
+            <div className="table-wrapper">
+              <table
+                className="data-table"
+                aria-labelledby="journal-title"
+                aria-busy={request.status === "loading"}
+              >
+                <thead>
+                  <tr>
+                    <th scope="col">Site</th>
+                    <th scope="col">Aéronef</th>
+                    <th scope="col">Début</th>
+                    <th scope="col">Fin</th>
+                    <th scope="col" className="numeric">
+                      Durée
+                    </th>
+                    <th scope="col" className="numeric">
+                      Distance min.
+                    </th>
+                    <th scope="col">Statut</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  {data.results.map((passage) => (
+                    <tr key={passage.id}>
+                      <td>{passage.site_name}</td>
+                      <td>
+                        <Link to={`/passages/${passage.id}`} className="row-link">
+                          {passage.callsign || passage.icao24}
+                        </Link>
+                        {passage.callsign && (
+                          <span className="cell-secondary tabular">{passage.icao24}</span>
+                        )}
+                      </td>
+                      <td className="tabular nowrap">
+                        {formatDateTime(passage.started_at)}
+                        {passage.entry_time_estimated && (
+                          <span className="cell-secondary">Estimée</span>
+                        )}
+                      </td>
+                      <td className="tabular nowrap">
+                        {passage.ended_at ? formatDateTime(passage.ended_at) : "—"}
+                        {passage.status === "INTERRUPTED" && (
+                          <span className="cell-secondary">Dernière observation</span>
+                        )}
+                        {passage.exit_time_estimated && (
+                          <span className="cell-secondary">Estimée</span>
+                        )}
+                      </td>
+                      <td className="numeric">{formatDuration(passage.duration_seconds)}</td>
+                      <td className="numeric">
+                        {passage.min_distance_m !== null
+                          ? `${Math.round(passage.min_distance_m).toLocaleString("fr-FR")} m`
+                          : "—"}
+                      </td>
+                      <td>
+                        <StatusBadge tone={STATUS[passage.status].tone}>
+                          {STATUS[passage.status].label}
+                        </StatusBadge>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <Pagination
+              page={page}
+              pageCount={pageCount}
+              onPageChange={setPage}
+              label="Pagination du journal"
+              disabled={request.status === "loading"}
+            />
+          </>
         )}
       </section>
     </>

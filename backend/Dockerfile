@@ -1,4 +1,5 @@
-FROM python:3.13-slim-trixie
+# Étape commune : bibliothèques système et dépendances de production.
+FROM python:3.13-slim-trixie AS base
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
@@ -16,15 +17,34 @@ RUN apt-get update \
 
 WORKDIR /app
 
-COPY requirements.txt requirements-dev.txt ./
+COPY requirements.txt ./
+RUN pip install --no-cache-dir -r requirements.txt \
+    && addgroup --system --gid 1000 app \
+    && adduser --system --uid 1000 --ingroup app --home /app app
+
+# Image de tests et de lint (service `tests`, profil Docker `test`) : ajoute
+# pytest, ruff et coverage, absents de l'image de production.
+FROM base AS test
+
+COPY requirements-dev.txt ./
 RUN pip install --no-cache-dir -r requirements-dev.txt
 
-COPY . .
+COPY --chown=app:app . .
+RUN mkdir -p /app/staticfiles /app/media \
+    && chown app:app /app /app/staticfiles /app/media \
+    && chmod +x /app/entrypoint.sh
 
-RUN addgroup --system --gid 1000 app \
-    && adduser --system --uid 1000 --ingroup app --home /app app \
-    && mkdir -p /app/staticfiles /app/media \
-    && chown -R app:app /app \
+USER app
+
+ENTRYPOINT ["/app/entrypoint.sh"]
+CMD ["pytest"]
+
+# Image de production (dernière étape : cible par défaut).
+FROM base AS runtime
+
+COPY --chown=app:app . .
+RUN mkdir -p /app/staticfiles /app/media \
+    && chown app:app /app /app/staticfiles /app/media \
     && chmod +x /app/entrypoint.sh
 
 USER app

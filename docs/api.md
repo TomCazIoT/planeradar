@@ -10,7 +10,7 @@ Préfixe : `/api/`. Les réponses sont en JSON. Les listes sont paginées
 | `GET` | `/api/health/` | Sonde de disponibilité : PostgreSQL et Redis. `200` si tout répond, `503` sinon. |
 | `GET` | `/api/auth/session/` | État de la session et jeton CSRF; public. |
 | `GET` | `/api/auth/csrf/` | Initialise un cookie et un jeton CSRF; public. |
-| `POST` | `/api/auth/login/` | Ouvre une session Django; CSRF requis, limité à 10 tentatives par heure. Corps : `username`, `password`, `remember_me` (booléen optionnel, `false` par défaut). |
+| `POST` | `/api/auth/login/` | Ouvre une session Django; CSRF requis, limité à 10 tentatives par heure et par adresse, et à 10 requêtes par minute par Nginx. Corps : `username`, `password`, `remember_me` (booléen optionnel, `false` par défaut). |
 | `POST` | `/api/auth/logout/` | Ferme la session; authentification et CSRF requis. |
 | `GET` | `/api/system/settings/` | Réglages, valeurs initiales, bornes, paramètres système en lecture seule, `can_edit`. |
 | `PATCH` | `/api/system/settings/` | Modification partielle des réglages ; superutilisateur. |
@@ -25,6 +25,15 @@ Préfixe : `/api/`. Les réponses sont en JSON. Les listes sont paginées
 | `PATCH` | `/api/sites/{id}/` | Modification partielle. |
 | `DELETE` | `/api/sites/{id}/` | Archivage logique. Réponse `204`. |
 | `POST` | `/api/geocoding/search/` | Recherche explicite d'adresses. |
+| `GET` | `/api/system/collector/` | Dernière collecte terminée (statut, zones, quota restant) et `last_success_at`. |
+| `GET` | `/api/passages/` | Liste paginée des passages, filtrable (voir ci-dessous). |
+| `GET` | `/api/passages/{id}/` | Détail d'un passage, avec ses positions. |
+| `GET` | `/api/passages/{id}/positions/` | Positions d'un passage, dans l'ordre chronologique. |
+| `GET` | `/api/aircraft/` | Liste paginée des aéronefs (`search` sur ICAO24 ou indicatif). |
+| `GET` | `/api/aircraft/{icao24}/` | Détail d'un aéronef. |
+| `GET` | `/api/aircraft/{icao24}/passages/` | Passages d'un aéronef, paginés, du plus récent au plus ancien. |
+| `GET` | `/api/sites/{id}/passages/` | Passages d'un site, paginés, du plus récent au plus ancien. |
+| `GET` | `/api/sites/{id}/statistics/` | Statistiques de base d'un site. |
 | `GET` | `/api/sites/{id}/tracks/` | Trajectoires des passages d'un site sur une période (366 jours au plus). |
 | `GET` | `/api/statistics/timeline/` | Passages par tranche (heure, jour, semaine, mois) et par catégorie d'aéronef. |
 | `GET` | `/api/statistics/profile/` | Nombre moyen de passages par heure, jour de la semaine ou mois. |
@@ -32,6 +41,35 @@ Préfixe : `/api/`. Les réponses sont en JSON. Les listes sont paginées
 Toutes les routes API, sauf `/api/health/` et les routes de session, CSRF et
 connexion, exigent une session authentifiée. La connexion utilise les comptes
 Django; créer le premier compte avec `python manage.py createsuperuser`.
+
+Les actions d'administration (modification des réglages, export, import,
+réinitialisation) sont réservées aux superutilisateurs. Les autres routes sont
+ouvertes à tout compte connecté, y compris la gestion des sites.
+
+Erreurs : `400` avec un objet `{champ: [messages]}` (éventuellement imbriqué),
+`401`/`403` sans session ou sans droits, `404` pour une ressource inconnue,
+`429` au-delà d'une limite de fréquence. Les réponses d'erreur ne contiennent ni
+trace interne ni secret.
+
+### Passages
+
+Filtres de `GET /api/passages/` : `site`, `icao24`, `callsign`, `status`
+(`OPEN`, `CLOSED`, `INTERRUPTED`), `date_from`, `date_to` (jours `AAAA-MM-JJ`),
+`min_altitude`, `max_altitude` (mètres), `min_duration` (secondes), `ordering`
+(`started_at`, `ended_at`, `min_distance_m`, préfixés ou non de `-` ; défaut
+`-started_at`), `page`, `page_size`.
+
+Avec `status=OPEN`, chaque résultat inclut `latest_position`. Les passages
+exposent aussi `aircraft_manufacturer`, `aircraft_model`, `aircraft_type`
+(code OACI) et `aircraft_registration`, vides si inconnus.
+
+Une valeur invalide (nombre ou date mal formés, `min_duration` négative,
+`date_from` postérieure à `date_to`, statut ou tri inconnu) renvoie `400` avec
+le champ en erreur.
+
+> Changement du 2026-12-02 : `/api/sites/{id}/passages/` et
+> `/api/aircraft/{icao24}/passages/` renvoient désormais une page
+> (`count`, `next`, `previous`, `results`) au lieu d'une liste complète.
 
 Avec `remember_me=false`, le cookie de session expire à la fermeture du
 navigateur. Avec `remember_me=true`, il persiste `SESSION_COOKIE_AGE` secondes
@@ -332,17 +370,3 @@ GET /api/statistics/profile/?period=week&date_from=2026-11-01&date_to=2026-11-30
 
 `average` vaut `null` (et `averages` `{}`) quand le créneau n'a aucune heure
 collectée : la moyenne est indisponible, elle n'est pas nulle.
-
-## Endpoints prévus
-
-- `GET /api/sites/{id}/statistics/`, `GET /api/sites/{id}/passages/` ;
-- `GET /api/passages/`, `GET /api/passages/{id}/`, `GET /api/passages/{id}/positions/` ;
-- `GET /api/aircraft/`, `GET /api/aircraft/{icao24}/`,
-  `GET /api/aircraft/{icao24}/passages/` ;
-  les passages exposent `aircraft_manufacturer`, `aircraft_model`,
-  `aircraft_type` (code OACI) et `aircraft_registration`, vides si inconnus ;
-- `GET /api/system/collector/` (phase 4) : dernière exécution terminée, et
-  `last_success_at` (fin ISO 8601 de la dernière collecte réussie, ou `null`).
-
-Ils seront ajoutés aux phases 3 à 6, avec validation des filtres et erreurs
-structurées.

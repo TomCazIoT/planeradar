@@ -171,3 +171,24 @@ def test_bootstrap_admin_skips_when_password_missing(monkeypatch: pytest.MonkeyP
     call_command("bootstrap_admin")
 
     assert not User.objects.filter(username="unbootstrapped-admin").exists()
+
+
+def test_login_throttle_cannot_be_bypassed_with_forwarded_header(clear_cache) -> None:
+    """Changer X-Forwarded-For ne doit pas remettre le compteur à zéro."""
+    User.objects.create_user(username="pilot", password="correct-password")
+    codes = [
+        APIClient()
+        .post(
+            reverse("system:login"),
+            {"username": "pilot", "password": "wrong"},
+            format="json",
+            REMOTE_ADDR="172.18.0.5",
+            # Nginx ajoute l'adresse réelle en dernier ; le début vient du client.
+            HTTP_X_FORWARDED_FOR=f"10.0.0.{index}, 203.0.113.9",
+        )
+        .status_code
+        for index in range(12)
+    ]
+
+    assert codes[:10] == [401] * 10
+    assert codes[10:] == [429, 429]

@@ -236,14 +236,191 @@ def _update_passage_stats(passage: OpenPassage, state: AircraftState, distance_m
     if state.velocity is not None:
         passage.velocity_sum += state.velocity
         passage.velocity_count += 1
-    if True:
-        passage.exit_heading = state.true_track
+    passage.exit_heading = state.true_track
 
 
 def _avg_velocity(passage: OpenPassage) -> float | None:
     if passage.velocity_count == 0:
         return None
     return passage.velocity_sum / passage.velocity_count
+
+
+@dataclass(frozen=True)
+class _Observation:
+    """Observation courante, déjà localisée par rapport au site."""
+
+    state: AircraftState
+    point: GeoPoint
+    time: datetime
+    distance_m: float
+
+
+@dataclass(frozen=True)
+class _Previous:
+    """Dernière observation connue, avec l'écart en temps à l'observation courante."""
+
+    state: str
+    point: GeoPoint | None
+    time: datetime | None
+    gap_seconds: float | None
+    too_old: bool
+
+
+@dataclass(frozen=True)
+class _Site:
+    latitude: float
+    longitude: float
+    radius_m: float
+    exit_radius_m: float
+
+
+def _measured_record(observation: _Observation) -> PositionRecord:
+    """Position mesurée à persister pour l'observation courante."""
+    state = observation.state
+    return PositionRecord(
+        latitude=observation.point.latitude,
+        longitude=observation.point.longitude,
+        observed_at=observation.time,
+        altitude_baro_m=state.baro_altitude,
+        altitude_geo_m=state.geo_altitude,
+        velocity_mps=state.velocity,
+        heading_deg=state.true_track,
+        vertical_rate_mps=state.vertical_rate,
+        source_timestamp=state.time_position or state.last_contact,
+        is_interpolated=False,
+    )
+
+
+def _outcome(
+    observation: _Observation,
+    state: str,
+    actions: list[PassageAction],
+    *,
+    store: bool,
+) -> DetectionOutcome:
+    return DetectionOutcome(
+        new_state=LastObservation(
+            icao24=observation.state.icao24,
+            position=observation.point,
+            observed_at=observation.time,
+            state=state,
+            last_state_at=observation.time,
+        ),
+        actions=actions,
+        should_store_current_position=store,
+    )
+
+
+def _estimated_crossing_time(
+    previous: _Previous,
+    observation: _Observation,
+    site: _Site,
+    threshold_m: float,
+    config: DetectionConfig,
+) -> datetime | None:
+    """Heure estimée du franchissement de ``threshold_m`` entre les deux observations."""
+    if previous.point is None or previous.time is None or previous.gap_seconds is None:
+        return None
+    fraction = _crossing_fraction(
+        previous.point, observation.point, site.latitude, site.longitude, threshold_m
+    )
+    if fraction is None or previous.gap_seconds < config.min_gap_for_interpolation_seconds:
+        return None
+    return previous.time + timedelta(seconds=previous.gap_seconds * fraction)
+
+
+def _continue_passage(
+    passage: OpenPassage, observation: _Observation, actions: list[PassageAction]
+) -> DetectionOutcome:
+    """Position dans le rayon ou la bande d'hystérésis : le passage continue."""
+    _update_passage_stats(passage, observation.state, observation.distance_m)
+    if passage.entry_heading is None:
+        passage.entry_heading = observation.state.true_track
+    actions.append(
+        PassageAction(
+            kind="update",
+            passage_id=passage.id,
+            min_distance_m=passage.min_distance_m,
+            min_altitude_m=passage.min_altitude_m,
+            max_altitude_m=passage.max_altitude_m,
+            avg_velocity_mps=_avg_velocity(passage),
+            entry_heading=passage.entry_heading,
+            exit_heading=observation.state.true_track,
+            position_count=passage.position_count,
+            positions_to_store=[_measured_record(observation)],
+        )
+    )
+    return _outcome(observation, "INSIDE", actions, store=True)
+
+
+def _close_passage(
+    passage: OpenPassage,
+    observation: _Observation,
+    previous: _Previous,
+    site: _Site,
+    config: DetectionConfig,
+    actions: list[PassageAction],
+) -> DetectionOutcome:
+    """Sortie au-delà du seuil d'hystérésis : clôture, heure interpolée si possible."""
+    ended_at = None
+    if not previous.too_old and previous.state == "INSIDE":
+        ended_at = _estimated_crossing_time(previous, observation, site, site.exit_radius_m, config)
+    actions.append(
+        PassageAction(
+            kind="close",
+            passage_id=passage.id,
+            ended_at=ended_at or observation.time,
+            exit_estimated=ended_at is not None,
+            status="CLOSED",
+            min_distance_m=passage.min_distance_m,
+            min_altitude_m=passage.min_altitude_m,
+            max_altitude_m=passage.max_altitude_m,
+            avg_velocity_mps=_avg_velocity(passage),
+            entry_heading=passage.entry_heading,
+            exit_heading=observation.state.true_track,
+            position_count=passage.position_count,
+            positions_to_store=[_measured_record(observation)],
+        )
+    )
+    return _outcome(observation, "OUTSIDE", actions, store=True)
+
+
+def _open_passage(
+    observation: _Observation,
+    previous: _Previous,
+    site: _Site,
+    config: DetectionConfig,
+    actions: list[PassageAction],
+) -> DetectionOutcome:
+    """Entrée dans le rayon sans passage ouvert : ouverture, entrée interpolée si possible."""
+    started_at = None
+    # Déjà à l'intérieur sans passage ouvert (incohérence) : pas d'interpolation,
+    # ouverture au temps courant.
+    if not previous.too_old and previous.state != "INSIDE":
+        started_at = _estimated_crossing_time(previous, observation, site, site.radius_m, config)
+    passage = OpenPassage(
+        id=None,
+        started_at=started_at or observation.time,
+        entry_estimated=started_at is not None,
+        entry_heading=observation.state.true_track,
+    )
+    _update_passage_stats(passage, observation.state, observation.distance_m)
+    actions.append(
+        PassageAction(
+            kind="open",
+            started_at=passage.started_at,
+            entry_estimated=passage.entry_estimated,
+            min_distance_m=passage.min_distance_m,
+            min_altitude_m=passage.min_altitude_m,
+            max_altitude_m=passage.max_altitude_m,
+            avg_velocity_mps=_avg_velocity(passage),
+            entry_heading=passage.entry_heading,
+            exit_heading=observation.state.true_track,
+            position_count=passage.position_count,
+            positions_to_store=[_measured_record(observation)],
+        )
+    )
+    return _outcome(observation, "INSIDE", actions, store=True)
 
 
 def evaluate_observation(
@@ -257,12 +434,15 @@ def evaluate_observation(
     previous: LastObservation | None,
     open_passage: OpenPassage | None,
 ) -> DetectionOutcome:
-    """Évalue une observation et renvoie les actions à effectuer."""
-    exit_radius_m = radius_m + config.exit_tolerance_m
-    now = current.time_position or current.last_contact
-    if now is None:
-        now = datetime.now(UTC)
+    """Évalue une observation et renvoie les actions à effectuer.
 
+    Étapes : observation sans position ; observation déjà traitée (idempotence) ;
+    interruption d'un passage resté sans nouvelles ; puis, selon la position,
+    poursuite, clôture ou ouverture d'un passage, ou traversée complète du rayon
+    entre deux observations.
+    """
+    site = _Site(site_latitude, site_longitude, radius_m, radius_m + config.exit_tolerance_m)
+    now = current.time_position or current.last_contact or datetime.now(UTC)
     actions: list[PassageAction] = []
 
     # Pas de position exploitable : on ne crée rien, état inconnu si déjà connu.
@@ -276,15 +456,15 @@ def evaluate_observation(
         )
         return DetectionOutcome(new_state=new_state, actions=actions)
 
-    current_point = GeoPoint(latitude=current.latitude, longitude=current.longitude)  # type: ignore[arg-type]
-    distance_now = haversine_distance_m(
-        current.latitude,
-        current.longitude,
-        site_latitude,
-        site_longitude,  # type: ignore[arg-type]
+    point = GeoPoint(latitude=current.latitude, longitude=current.longitude)  # type: ignore[arg-type]
+    observation = _Observation(
+        state=current,
+        point=point,
+        time=now,
+        distance_m=haversine_distance_m(
+            point.latitude, point.longitude, site.latitude, site.longitude
+        ),
     )
-    currently_inside = distance_now <= radius_m
-    currently_outside_exit = distance_now > exit_radius_m
 
     # Observation déjà traitée ou plus ancienne : le traitement reste idempotent.
     known_times = [
@@ -315,206 +495,41 @@ def evaluate_observation(
             open_passage = None
             previous = None
 
-    # État précédent
-    prev_state = previous.state if previous else "UNKNOWN"
-    prev_point = previous.position if previous else None
-    prev_time = previous.observed_at if previous else None
-    gap_seconds = None
-    if prev_time is not None:
-        gap_seconds = (now - prev_time).total_seconds()
+    previous_time = previous.observed_at if previous else None
+    gap_seconds = (now - previous_time).total_seconds() if previous_time is not None else None
+    before = _Previous(
+        state=previous.state if previous else "UNKNOWN",
+        point=previous.position if previous else None,
+        time=previous_time,
+        gap_seconds=gap_seconds,
+        too_old=gap_seconds is None or gap_seconds > config.max_gap_seconds,
+    )
 
-    too_old = gap_seconds is None or gap_seconds > config.max_gap_seconds
-
-    # Mise à jour d'un passage ouvert
     if open_passage is not None:
-        # Position dans la bande d'hystérésis ou à l'intérieur : on maintient.
-        if not currently_outside_exit:
-            _update_passage_stats(open_passage, current, distance_now)
-            if open_passage.entry_heading is None:
-                open_passage.entry_heading = current.true_track
-            # action de mise à jour
-            actions.append(
-                PassageAction(
-                    kind="update",
-                    passage_id=open_passage.id,
-                    min_distance_m=open_passage.min_distance_m,
-                    min_altitude_m=open_passage.min_altitude_m,
-                    max_altitude_m=open_passage.max_altitude_m,
-                    avg_velocity_mps=_avg_velocity(open_passage),
-                    entry_heading=open_passage.entry_heading,
-                    exit_heading=current.true_track,
-                    position_count=open_passage.position_count,
-                    positions_to_store=[
-                        PositionRecord(
-                            latitude=current.latitude,  # type: ignore[arg-type]
-                            longitude=current.longitude,  # type: ignore[arg-type]
-                            observed_at=now,
-                            altitude_baro_m=current.baro_altitude,
-                            altitude_geo_m=current.geo_altitude,
-                            velocity_mps=current.velocity,
-                            heading_deg=current.true_track,
-                            vertical_rate_mps=current.vertical_rate,
-                            source_timestamp=current.time_position or current.last_contact,
-                            is_interpolated=False,
-                        )
-                    ],
-                )
-            )
-            new_state = LastObservation(
-                icao24=current.icao24,
-                position=current_point,
-                observed_at=now,
-                state="INSIDE",
-                last_state_at=now,
-            )
-            return DetectionOutcome(
-                new_state=new_state, actions=actions, should_store_current_position=True
-            )
+        if observation.distance_m <= site.exit_radius_m:
+            return _continue_passage(open_passage, observation, actions)
+        return _close_passage(open_passage, observation, before, site, config, actions)
 
-        # Sortie au-delà du seuil d'hystérésis : clôture.
-        exit_estimated = False
-        ended_at = now
-        if prev_point is not None and not too_old and prev_state == "INSIDE":
-            fraction = _crossing_fraction(
-                prev_point, current_point, site_latitude, site_longitude, exit_radius_m
-            )
-            if (
-                fraction is not None
-                and gap_seconds
-                and gap_seconds >= config.min_gap_for_interpolation_seconds
-            ):
-                ended_at = prev_time + timedelta(seconds=gap_seconds * fraction)  # type: ignore[operator]
-                exit_estimated = True
-        actions.append(
-            PassageAction(
-                kind="close",
-                passage_id=open_passage.id,
-                ended_at=ended_at,
-                exit_estimated=exit_estimated,
-                status="CLOSED",
-                min_distance_m=open_passage.min_distance_m,
-                min_altitude_m=open_passage.min_altitude_m,
-                max_altitude_m=open_passage.max_altitude_m,
-                avg_velocity_mps=_avg_velocity(open_passage),
-                entry_heading=open_passage.entry_heading,
-                exit_heading=current.true_track,
-                position_count=open_passage.position_count,
-                positions_to_store=[
-                    PositionRecord(
-                        latitude=current.latitude,  # type: ignore[arg-type]
-                        longitude=current.longitude,  # type: ignore[arg-type]
-                        observed_at=now,
-                        altitude_baro_m=current.baro_altitude,
-                        altitude_geo_m=current.geo_altitude,
-                        velocity_mps=current.velocity,
-                        heading_deg=current.true_track,
-                        vertical_rate_mps=current.vertical_rate,
-                        source_timestamp=current.time_position or current.last_contact,
-                        is_interpolated=False,
-                    )
-                ],
-            )
-        )
-        new_state = LastObservation(
-            icao24=current.icao24,
-            position=current_point,
-            observed_at=now,
-            state="OUTSIDE",
-            last_state_at=now,
-        )
-        return DetectionOutcome(
-            new_state=new_state, actions=actions, should_store_current_position=True
-        )
-
-    # Pas de passage ouvert.
-    if currently_inside:
-        # Ouverture, avec interpolation éventuelle de l'entrée.
-        entry_estimated = False
-        started_at = now
-        if prev_point is not None and not too_old and prev_state != "INSIDE":
-            fraction = _crossing_fraction(
-                prev_point, current_point, site_latitude, site_longitude, radius_m
-            )
-            if (
-                fraction is not None
-                and gap_seconds
-                and gap_seconds >= config.min_gap_for_interpolation_seconds
-            ):
-                started_at = prev_time + timedelta(seconds=gap_seconds * fraction)  # type: ignore[operator]
-                entry_estimated = True
-        # Si déjà à l'intérieur précédemment mais pas de passage ouvert (incohérence),
-        # on ouvre quand même au temps courant.
-        if prev_state == "INSIDE":
-            started_at = now
-            entry_estimated = False
-
-        new_passage = OpenPassage(
-            id=None,
-            started_at=started_at,
-            entry_estimated=entry_estimated,
-            entry_heading=current.true_track,
-        )
-        _update_passage_stats(new_passage, current, distance_now)
-        actions.append(
-            PassageAction(
-                kind="open",
-                started_at=started_at,
-                entry_estimated=entry_estimated,
-                min_distance_m=new_passage.min_distance_m,
-                min_altitude_m=new_passage.min_altitude_m,
-                max_altitude_m=new_passage.max_altitude_m,
-                avg_velocity_mps=_avg_velocity(new_passage),
-                entry_heading=new_passage.entry_heading,
-                exit_heading=current.true_track,
-                position_count=new_passage.position_count,
-                positions_to_store=[
-                    PositionRecord(
-                        latitude=current.latitude,  # type: ignore[arg-type]
-                        longitude=current.longitude,  # type: ignore[arg-type]
-                        observed_at=now,
-                        altitude_baro_m=current.baro_altitude,
-                        altitude_geo_m=current.geo_altitude,
-                        velocity_mps=current.velocity,
-                        heading_deg=current.true_track,
-                        vertical_rate_mps=current.vertical_rate,
-                        source_timestamp=current.time_position or current.last_contact,
-                        is_interpolated=False,
-                    )
-                ],
-            )
-        )
-        new_state = LastObservation(
-            icao24=current.icao24,
-            position=current_point,
-            observed_at=now,
-            state="INSIDE",
-            last_state_at=now,
-        )
-        return DetectionOutcome(
-            new_state=new_state, actions=actions, should_store_current_position=True
-        )
+    if observation.distance_m <= site.radius_m:
+        return _open_passage(observation, before, site, config, actions)
 
     # En dehors et pas de passage ouvert : le segment a pu traverser le cercle.
-    if prev_point is not None and prev_time is not None and not too_old and prev_state != "INSIDE":
+    if (
+        before.point is not None
+        and before.time is not None
+        and not before.too_old
+        and before.state != "INSIDE"
+    ):
         traversal = _traversal_action(
-            prev_point,
-            current_point,
-            prev_time,
+            before.point,
+            point,
+            before.time,
             now,
-            site_latitude,
-            site_longitude,
-            radius_m,
-            exit_radius_m,
+            site.latitude,
+            site.longitude,
+            site.radius_m,
+            site.exit_radius_m,
         )
         if traversal is not None:
             actions.append(traversal)
-    new_state = LastObservation(
-        icao24=current.icao24,
-        position=current_point,
-        observed_at=now,
-        state="OUTSIDE",
-        last_state_at=now,
-    )
-    return DetectionOutcome(
-        new_state=new_state, actions=actions, should_store_current_position=False
-    )
+    return _outcome(observation, "OUTSIDE", actions, store=False)

@@ -66,11 +66,8 @@ function toRelativePath(url: string): string {
   }
 }
 
-export async function fetchPassages(
-  filters: PassageFilters = {},
-  signal?: AbortSignal,
-): Promise<{ count: number; results: Passage[] }> {
-  const params = new URLSearchParams();
+/** Ajoute les filtres renseignés aux paramètres de requête. */
+function setFilterParams(params: URLSearchParams, filters: PassageFilters): URLSearchParams {
   if (filters.site) params.set("site", String(filters.site));
   if (filters.icao24) params.set("icao24", filters.icao24);
   if (filters.callsign) params.set("callsign", filters.callsign);
@@ -78,6 +75,18 @@ export async function fetchPassages(
   if (filters.date_from) params.set("date_from", filters.date_from);
   if (filters.date_to) params.set("date_to", filters.date_to);
   if (filters.min_duration) params.set("min_duration", String(filters.min_duration));
+  return params;
+}
+
+/**
+ * Tous les passages correspondant aux filtres (20 pages de 100 au plus).
+ * Réservé aux listes courtes, comme les passages en cours ; sinon, paginer.
+ */
+export async function fetchPassages(
+  filters: PassageFilters = {},
+  signal?: AbortSignal,
+): Promise<{ count: number; results: Passage[] }> {
+  const params = setFilterParams(new URLSearchParams(), filters);
   params.set("page_size", "100");
 
   const passages: Passage[] = [];
@@ -111,8 +120,12 @@ export async function fetchPassagePage(
   page: number,
   pageSize: number,
   signal?: AbortSignal,
+  filters: PassageFilters = {},
 ): Promise<PassagePage> {
-  const params = new URLSearchParams({ page: String(page), page_size: String(pageSize) });
+  const params = setFilterParams(
+    new URLSearchParams({ page: String(page), page_size: String(pageSize) }),
+    filters,
+  );
   const response = await apiGet<PaginatedResponse<Passage>>(`/api/passages/?${params}`, signal);
   if (typeof response?.count !== "number" || !Array.isArray(response.results)) {
     throw new ApiError("Réponse inattendue du service pour la liste des passages.");
@@ -133,25 +146,4 @@ export function fetchPassage(id: number): Promise<Passage> {
 
 export function fetchPassagePositions(id: number): Promise<PassagePosition[]> {
   return apiGet<PassagePosition[]>(`/api/passages/${id}/positions/`);
-}
-
-export function fetchSitePassages(siteId: number): Promise<Passage[]> {
-  return apiGet<Passage[]>(`/api/sites/${siteId}/passages/`);
-}
-
-export function fetchSiteStatistics(siteId: number): Promise<SiteStatistics> {
-  return apiGet<SiteStatistics>(`/api/sites/${siteId}/statistics/`);
-}
-
-export interface SiteStatistics {
-  site_id: number;
-  site_name: string;
-  total_passages: number;
-  open_passages: number;
-  closed_passages: number;
-  interrupted_passages: number;
-  today_passages: number;
-  average_min_distance_m: number | null;
-  average_velocity_mps: number | null;
-  average_duration_seconds: number | null;
 }

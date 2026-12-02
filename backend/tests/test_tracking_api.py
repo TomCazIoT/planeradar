@@ -51,3 +51,43 @@ def test_open_passages_include_only_the_latest_position(
     assert actual_time.astimezone(UTC) == latest_time
     assert result["latest_position"]["latitude"] == pytest.approx(44.81)
     assert result["latest_position"]["longitude"] == pytest.approx(-0.58)
+
+
+@pytest.mark.parametrize(
+    ("query", "field"),
+    [
+        ("site=abc", "site"),
+        ("min_altitude=abc", "min_altitude"),
+        ("max_altitude=abc", "max_altitude"),
+        ("min_duration=abc", "min_duration"),
+        ("min_duration=-5", "min_duration"),
+        ("date_from=hier", "date_from"),
+        ("date_from=2026-12-02&date_to=2026-12-01", "date_to"),
+        ("status=PERDU", "status"),
+        ("ordering=password", "ordering"),
+    ],
+)
+def test_passage_list_rejects_invalid_filters(
+    authenticated_api_client: APIClient, query: str, field: str
+) -> None:
+    response = authenticated_api_client.get(f"/api/passages/?{query}")
+
+    assert response.status_code == 400
+    assert field in response.json()
+
+
+def test_passage_list_filters_status_case_insensitively(
+    authenticated_api_client: APIClient,
+) -> None:
+    site = Site.objects.create(
+        name="Site", address="Adresse", location=Point(x=-0.59, y=44.806, srid=4326)
+    )
+    aircraft = Aircraft.objects.create(icao24="3c6444")
+    Passage.objects.create(
+        site=site, aircraft=aircraft, started_at=datetime(2026, 1, 1, tzinfo=UTC), status="CLOSED"
+    )
+
+    response = authenticated_api_client.get(f"/api/passages/?status=closed&site={site.id}")
+
+    assert response.status_code == 200
+    assert response.json()["count"] == 1

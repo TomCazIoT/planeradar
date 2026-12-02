@@ -23,6 +23,18 @@ backend / workers ──▶ PostgreSQL + PostGIS
                   ──▶ Redis (broker + cache)
 ```
 
+## Images et durcissement
+
+- Backend : un seul Dockerfile en étapes. `runtime` (production) ne contient
+  que `requirements.txt` ; `test` y ajoute pytest, ruff et coverage, et sert au
+  service `tests` (profil Docker `test`), lancé par `make test-backend`.
+- Tous les conteneurs : `no-new-privileges`. Backend et workers sous
+  l'utilisateur `app` (uid 1000).
+- Nginx : en-têtes de sécurité (CSP, `Permissions-Policy`…) sur toutes les
+  réponses, limite de fréquence sur les pages de connexion. Détail dans
+  [securite.md](securite.md).
+- Frontend : pages secondaires chargées à la demande (`React.lazy`).
+
 ## Réseaux Docker
 
 - `edge` : Nginx, frontend et backend. Aucun autre service n'y accède.
@@ -32,17 +44,17 @@ Les services `db` et `redis` ne publient aucun port. Le réseau `data` reste
 une passerelle Docker classique (et non `internal`) afin de laisser au
 collecteur l'accès sortant nécessaire à OpenSky.
 
-## Séparation des responsabilités (cible)
+## Séparation des responsabilités
 
 | Composant | Rôle |
 | --- | --- |
 | `frontend` | Présentation, interactions et état d'interface React |
 | `backend` | Validation, sérialisation et orchestration API |
-| Services métier Python | Géométrie, machine à états, trajectoires (phases 4-5) |
-| Client OpenSky | HTTP, authentification, erreurs, normalisation (phase 3) |
-| `collector` | Collecte planifiée, mutualisation géographique (phase 4) |
-| `worker` | Détection et persistance des passages (phase 5) |
-| `scheduler` | Déclenchement périodique des collectes |
+| Services métier Python | Géométrie, machine à états, trajectoires, statistiques |
+| Client OpenSky | HTTP, authentification, erreurs, normalisation |
+| `collector` | Collecte planifiée, mutualisation géographique, puis détection et persistance des passages et trajectoires (même tâche, file `collector`) |
+| `worker` | Import de la base aéronefs, purges (points non rattachés, rétention) |
+| `scheduler` | Déclenchement périodique : vérification de l'intervalle de collecte toutes les 10 s, purges, import hebdomadaire |
 
 La logique de détection ne doit jamais être placée dans les vues Django,
 les serializers, les tâches Celery ou les composants React. Ces couches
@@ -59,11 +71,11 @@ backend/
 │   ├── celery.py        Application Celery
 │   └── wsgi.py
 ├── apps/
-│   ├── system/          Diagnostics : /api/health/, /api/system/status/
+│   ├── system/          Diagnostics, session, réglages (AppSettings), export/import, réinitialisation
 │   ├── sites/           Sites, API CRUD, géocodage
 │   ├── opensky/         Client HTTP OpenSky, normalisation, diagnostic
 │   ├── collector/       Collecte mutualisée, regroupement, suivi des runs
-│   └── tracking/        Moteur de détection, passages, positions
+│   └── tracking/        Détection, passages, positions, trajectoires, statistiques
 ├── tests/               Tests pytest
 ├── entrypoint.sh        Attente PostgreSQL, migrations, collectstatic
 └── Dockerfile
@@ -100,8 +112,13 @@ backend/
   rattachement aux passages, purge, lecture pour la carte).
 - `statistics.py` : statistiques temporelles (évolution, profils moyens).
 
-Les prochaines applications métier (`aircraft`, `passages`) seront ajoutées
-aux phases 3 à 5, avec leurs propres modèles, services et tests.
+### Application `system`
+
+- `models.py` : `AppSettings`, ligne unique des réglages modifiables.
+- `app_settings.py` : lecture, valeurs initiales (environnement) et bornes.
+- `data_admin.py` : export, import (aperçu puis application) et réinitialisation.
+- `auth_views.py`, `settings_views.py`, `views.py` : session, réglages, diagnostics.
+- `permissions.py` : `IsSuperUser`, `ReadOnlyOrSuperUser`.
 
 ### Cycle de vie d'un passage
 
@@ -163,13 +180,23 @@ aux calculs en mètres. Le rayon reste stocké séparément en mètres.
 - `celery` (file par défaut) : tâches d'entretien exécutées par `worker`. La
   détection s'exécute à la suite de la collecte, dans la même tâche.
 
-## Modèle de données (prévu)
+## Modèle de données
 
-Le modèle cible du cahier des charges reste la référence : `Site`,
-`Aircraft`, `Passage`, `Position`, `CollectionRun` et `AircraftLastState`.
-La phase 1 n'ajoute volontairement aucun modèle métier afin de livrer un
-socle vérifiable. La migration `system.0001_enable_postgis` active
-l'extension PostGIS en amont de la phase 2.
+| Modèle | Application | Rôle | Conservation |
+| --- | --- | --- | --- |
+| `Site` | `sites` | Lieu surveillé (point PostGIS, rayon en mètres) | Archivage logique ; suppression seulement par réinitialisation |
+| `Aircraft` | `tracking` | Aéronef vu (ICAO24, indicatif, métadonnées copiées) | Illimitée |
+| `AircraftMetadata` | `tracking` | Copie locale de la base aéronefs OpenSky | Remplacée à chaque import |
+| `AircraftLastState` | `tracking` | Dernière position connue, pour l'interpolation | Écrasée à chaque observation |
+| `Passage` | `tracking` | Passage dans le rayon d'un site (heures, statistiques) | Illimitée |
+| `Position` | `tracking` | Positions d'un passage (dans le rayon, sortie, points interpolés) | Rétention réglable (90 j par défaut) après la fin du passage |
+| `TrackPoint` | `tracking` | Positions autour du site (rayon + marge) pour la carte | Comme `Position` si rattaché ; 1 h sinon |
+| `CollectionRun` | `collector` | Journal des collectes (statut, zones, quota) | Illimitée : sert au calcul des moyennes |
+| `AppSettings` | `system` | Réglages modifiables (ligne unique) | — |
+
+Invariants garantis en base : au plus un passage ouvert par couple
+site/aéronef, un seul point de trajectoire par (site, aéronef, heure), rayon
+strictement positif, réglages dans leurs bornes.
 
 ## Choix techniques de la phase 1
 

@@ -14,6 +14,7 @@ help: ## Affiche cette aide
 	@secret=$$(openssl rand -hex 32); sed -i "s|^DJANGO_SECRET_KEY=.*|DJANGO_SECRET_KEY=$$secret|" .env
 	@password=$$(openssl rand -hex 16); sed -i "s|^POSTGRES_PASSWORD=.*|POSTGRES_PASSWORD=$$password|" .env
 	@admin_password=$$(openssl rand -hex 32); sed -i "s|^AIRTRACKER_ADMIN_PASSWORD=.*|AIRTRACKER_ADMIN_PASSWORD=$$admin_password|" .env
+	@chmod 600 .env
 	@echo ".env créé avec des secrets générés, dont le mot de passe admin."
 	@echo "Les identifiants OpenSky seront à renseigner à la phase 3."
 
@@ -35,6 +36,7 @@ env: .env ## Crée ou complète .env avec des secrets aléatoires
 		else printf 'AIRTRACKER_ADMIN_PASSWORD=%s\n' "$$admin_password" >> .env; fi; \
 		echo "Mot de passe admin généré et enregistré dans .env."; \
 	fi
+	@chmod 600 .env
 
 up: env ## Construit et démarre tous les services
 	docker compose up -d --build
@@ -61,17 +63,21 @@ dbshell: ## Ouvre psql sur la base applicative
 migrate: ## Applique les migrations Django
 	docker compose exec backend python manage.py migrate
 
-makemigrations: ## Crée les migrations Django
-	docker compose exec backend python manage.py makemigrations
+makemigrations: .env ## Crée les migrations Django dans backend/ (code monté)
+	docker compose build tests
+	docker compose run --rm --no-deps --user "$$(id -u):$$(id -g)" \
+		--volume "$(CURDIR)/backend:/app" tests python manage.py makemigrations
 
-test-backend: .env ## Lance les tests backend dans les conteneurs
-	docker compose run --rm backend pytest
+test-backend: .env ## Lance les tests backend (image de test, service tests)
+	docker compose build tests
+	docker compose run --rm tests
 
 test-frontend: ## Lance les tests frontend (Node 24 requis)
 	cd frontend && npm ci && npm test
 
 lint-backend: .env ## Vérifie le style et le lint Python
-	docker compose run --rm backend sh -c "ruff check . && ruff format --check --exclude '**/migrations/*.py' ."
+	docker compose build tests
+	docker compose run --rm --no-deps tests sh -c "ruff check . && ruff format --check ."
 
 lint-frontend: ## Vérifie le lint et le formatage TypeScript
 	cd frontend && npm run lint && npm run format:check && npm run build

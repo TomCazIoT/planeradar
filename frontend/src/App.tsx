@@ -1,17 +1,19 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 
 import { fetchSession, logout, type SessionInfo } from "./api/auth";
 import AppShell from "./components/AppShell";
-import ConfigurationPage from "./pages/ConfigurationPage";
 import DashboardPage from "./pages/DashboardPage";
+import LoginPage from "./pages/LoginPage";
 import NotFoundPage from "./pages/NotFoundPage";
 import ServiceStatusPage from "./pages/ServiceStatusPage";
-import PassagesPage from "./pages/PassagesPage";
-import PassageDetailPage from "./pages/PassageDetailPage";
-import LoginPage from "./pages/LoginPage";
-import SitesPage from "./pages/SitesPage";
-import StatisticsPage from "./pages/StatisticsPage";
+
+// Pages chargées à la demande : le premier affichage reste léger.
+const ConfigurationPage = lazy(() => import("./pages/ConfigurationPage"));
+const PassageDetailPage = lazy(() => import("./pages/PassageDetailPage"));
+const PassagesPage = lazy(() => import("./pages/PassagesPage"));
+const SitesPage = lazy(() => import("./pages/SitesPage"));
+const StatisticsPage = lazy(() => import("./pages/StatisticsPage"));
 
 export default function App() {
   const [session, setSession] = useState<SessionInfo | null>(null);
@@ -60,16 +62,18 @@ export default function App() {
   return (
     <BrowserRouter>
       <AppShell username={session.username ?? ""} onLogout={handleLogout} logoutError={logoutError}>
-        <Routes>
-          <Route path="/" element={<DashboardPage />} />
-          <Route path="/sites" element={<SitesPage />} />
-          <Route path="/passages" element={<PassagesPage />} />
-          <Route path="/passages/:id" element={<PassageDetailPage />} />
-          <Route path="/statistiques" element={<StatisticsPage />} />
-          <Route path="/etat-du-service" element={<ServiceStatusPage />} />
-          <Route path="/configuration" element={<ConfigurationPage />} />
-          <Route path="*" element={<NotFoundPage />} />
-        </Routes>
+        <Suspense fallback={<p className="muted">Chargement...</p>}>
+          <Routes>
+            <Route path="/" element={<DashboardPage />} />
+            <Route path="/sites" element={<SitesPage />} />
+            <Route path="/passages" element={<PassagesPage />} />
+            <Route path="/passages/:id" element={<PassageDetailPage />} />
+            <Route path="/statistiques" element={<StatisticsPage />} />
+            <Route path="/etat-du-service" element={<ServiceStatusPage />} />
+            <Route path="/configuration" element={<ConfigurationPage />} />
+            <Route path="*" element={<NotFoundPage />} />
+          </Routes>
+        </Suspense>
       </AppShell>
     </BrowserRouter>
   );

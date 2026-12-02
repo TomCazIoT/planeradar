@@ -5,8 +5,9 @@ from __future__ import annotations
 from datetime import timedelta
 
 from django.db.models import Avg, Count, DurationField, ExpressionWrapper, F, Prefetch, Q
+from django.shortcuts import get_object_or_404
 from django.utils import timezone as dj_timezone
-from rest_framework import status, viewsets
+from rest_framework import generics, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.request import Request
 from rest_framework.response import Response
@@ -19,6 +20,7 @@ from apps.tracking.serializers import (
     AircraftSerializer,
     OpenPassageSerializer,
     PassageDetailSerializer,
+    PassageFilterSerializer,
     PassageSerializer,
     PositionSerializer,
     ProfileQuerySerializer,
@@ -34,23 +36,22 @@ class PassageViewSet(viewsets.ReadOnlyModelViewSet):
 
     def get_queryset(self):
         queryset = Passage.objects.select_related("site", "aircraft").all()
+        if self.action != "list":
+            return queryset
 
-        site = self.request.query_params.get("site")
-        if site:
-            queryset = queryset.filter(site_id=site)
+        filters = PassageFilterSerializer(data=self.request.query_params)
+        filters.is_valid(raise_exception=True)
+        params = filters.validated_data
 
-        icao24 = self.request.query_params.get("icao24")
-        if icao24:
-            queryset = queryset.filter(aircraft__icao24__iexact=icao24)
-
-        callsign = self.request.query_params.get("callsign")
-        if callsign:
-            queryset = queryset.filter(aircraft__callsign__icontains=callsign)
-
-        status_param = self.request.query_params.get("status")
-        if status_param:
-            queryset = queryset.filter(status=status_param.upper())
-            if status_param.upper() == Passage.STATUS_OPEN:
+        if "site" in params:
+            queryset = queryset.filter(site_id=params["site"])
+        if params.get("icao24"):
+            queryset = queryset.filter(aircraft__icao24__iexact=params["icao24"])
+        if params.get("callsign"):
+            queryset = queryset.filter(aircraft__callsign__icontains=params["callsign"])
+        if "status" in params:
+            queryset = queryset.filter(status=params["status"])
+            if params["status"] == Passage.STATUS_OPEN:
                 queryset = queryset.prefetch_related(
                     Prefetch(
                         "positions",
@@ -58,44 +59,23 @@ class PassageViewSet(viewsets.ReadOnlyModelViewSet):
                         to_attr="latest_positions",
                     )
                 )
-
-        date_from = self.request.query_params.get("date_from")
-        if date_from:
-            queryset = queryset.filter(started_at__date__gte=date_from)
-
-        date_to = self.request.query_params.get("date_to")
-        if date_to:
-            queryset = queryset.filter(started_at__date__lte=date_to)
-
-        min_altitude = self.request.query_params.get("min_altitude")
-        if min_altitude:
-            queryset = queryset.filter(max_altitude_m__gte=float(min_altitude))
-
-        max_altitude = self.request.query_params.get("max_altitude")
-        if max_altitude:
-            queryset = queryset.filter(min_altitude_m__lte=float(max_altitude))
-
-        min_duration = self.request.query_params.get("min_duration")
-        if min_duration:
+        if "date_from" in params:
+            queryset = queryset.filter(started_at__date__gte=params["date_from"])
+        if "date_to" in params:
+            queryset = queryset.filter(started_at__date__lte=params["date_to"])
+        if "min_altitude" in params:
+            queryset = queryset.filter(max_altitude_m__gte=params["min_altitude"])
+        if "max_altitude" in params:
+            queryset = queryset.filter(min_altitude_m__lte=params["max_altitude"])
+        if "min_duration" in params:
             queryset = queryset.annotate(
                 _duration=ExpressionWrapper(
                     F("ended_at") - F("started_at"), output_field=DurationField()
                 )
-            ).filter(ended_at__isnull=False, _duration__gte=timedelta(seconds=int(min_duration)))
-
-        ordering = self.request.query_params.get("ordering", "-started_at")
-        allowed = {
-            "started_at",
-            "-started_at",
-            "ended_at",
-            "-ended_at",
-            "min_distance_m",
-            "-min_distance_m",
-        }
-        if ordering in allowed:
-            queryset = queryset.order_by(ordering)
-
-        return queryset
+            ).filter(
+                ended_at__isnull=False, _duration__gte=timedelta(seconds=params["min_duration"])
+            )
+        return queryset.order_by(params["ordering"])
 
     def get_serializer_class(self):
         if self.action == "retrieve":
@@ -130,21 +110,22 @@ class AircraftViewSet(viewsets.ReadOnlyModelViewSet):
     def passages(self, request: Request, icao24: str | None = None) -> Response:
         aircraft = self.get_object()
         passages = Passage.objects.filter(aircraft=aircraft).select_related("site", "aircraft")
-        serializer = PassageSerializer(passages, many=True)
-        return Response(serializer.data)
+        page = self.paginate_queryset(passages.order_by("-started_at"))
+        return self.get_paginated_response(PassageSerializer(page, many=True).data)
 
 
-class SitePassagesView(APIView):
-    """Passages d'un site."""
+class SitePassagesView(generics.ListAPIView):
+    """Passages d'un site, paginés, du plus récent au plus ancien."""
 
-    def get(self, request: Request, site_id: int) -> Response:
-        try:
-            Site.objects.get(id=site_id)
-        except Site.DoesNotExist:
-            return Response({"detail": "Site introuvable."}, status=status.HTTP_404_NOT_FOUND)
-        passages = Passage.objects.filter(site_id=site_id).select_related("site", "aircraft")
-        serializer = PassageSerializer(passages, many=True)
-        return Response(serializer.data)
+    serializer_class = PassageSerializer
+
+    def get_queryset(self):
+        site = get_object_or_404(Site, id=self.kwargs["site_id"])
+        return (
+            Passage.objects.filter(site=site)
+            .select_related("site", "aircraft")
+            .order_by("-started_at")
+        )
 
 
 class SiteStatisticsView(APIView):
@@ -157,7 +138,8 @@ class SiteStatisticsView(APIView):
             return Response({"detail": "Site introuvable."}, status=status.HTTP_404_NOT_FOUND)
 
         passages = Passage.objects.filter(site=site)
-        today = dj_timezone.now().date()
+        # Jour local (TIME_ZONE), comme la conversion faite par le filtre __date.
+        today = dj_timezone.localdate()
         aggregates = passages.aggregate(
             total=Count("id"),
             open_count=Count("id", filter=Q(status=Passage.STATUS_OPEN)),
@@ -168,10 +150,13 @@ class SiteStatisticsView(APIView):
             avg_velocity=Avg("avg_velocity_mps"),
         )
 
-        # Durée moyenne des passages clôturés.
-        closed = passages.filter(ended_at__isnull=False)
-        durations = [(p.ended_at - p.started_at).total_seconds() for p in closed if p.ended_at]
-        avg_duration = sum(durations) / len(durations) if durations else None
+        # Durée moyenne des passages terminés, calculée en base.
+        average = passages.filter(ended_at__isnull=False).aggregate(
+            duration=Avg(
+                ExpressionWrapper(F("ended_at") - F("started_at"), output_field=DurationField())
+            )
+        )["duration"]
+        avg_duration = average.total_seconds() if average is not None else None
 
         return Response(
             {

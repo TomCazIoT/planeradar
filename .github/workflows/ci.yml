@@ -62,8 +62,16 @@ jobs:
         run: ruff format --check .
       - name: Lint
         run: ruff check .
-      - name: Tests
-        run: pytest
+      - name: Migrations à jour
+        run: python manage.py makemigrations --check --dry-run
+      - name: Tests et couverture (90 % minimum)
+        run: |
+          coverage run -m pytest
+          coverage report --fail-under=90
+      - name: Audit des dépendances
+        run: |
+          pip install pip-audit
+          pip-audit -r requirements.txt
 
   frontend:
     name: Frontend (lint + tests + build)
@@ -80,6 +88,8 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - name: Installer les dépendances
         run: npm ci
+      - name: Audit des dépendances embarquées
+        run: npm audit --omit=dev --audit-level=high
       - name: Vérifier le formatage
         run: npm run format:check
       - name: Lint
@@ -101,3 +111,5 @@ jobs:
           sed -i "s|^POSTGRES_PASSWORD=.*|POSTGRES_PASSWORD=test-password|" .env
       - name: Valider la configuration
         run: docker compose config -q
+      - name: Construire les images (production et tests)
+        run: docker compose --profile test build

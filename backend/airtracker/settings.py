@@ -158,6 +158,10 @@ REST_FRAMEWORK = {
         "rest_framework.permissions.IsAuthenticated",
     ],
     "DEFAULT_THROTTLE_RATES": {"login": "10/hour"},
+    # Nginx est le seul proxy : la dernière adresse de X-Forwarded-For est celle
+    # qu'il a vue. Sans ce réglage, DRF prend l'en-tête entier, modifiable par le
+    # client, et la limite de connexion se contourne.
+    "NUM_PROXIES": 1,
     "DEFAULT_RENDERER_CLASSES": [
         "rest_framework.renderers.JSONRenderer",
         *(["rest_framework.renderers.BrowsableAPIRenderer"] if DEBUG else []),

@@ -183,3 +183,50 @@ class TracksQuerySerializer(serializers.Serializer):
                 }
             )
         return attrs
+
+
+PASSAGE_ORDERINGS = (
+    "started_at",
+    "-started_at",
+    "ended_at",
+    "-ended_at",
+    "min_distance_m",
+    "-min_distance_m",
+)
+
+
+class PassageFilterSerializer(serializers.Serializer):
+    """Filtres de la liste des passages : une valeur invalide donne un ``400``."""
+
+    site = serializers.IntegerField(required=False, min_value=1)
+    icao24 = serializers.CharField(required=False, max_length=6)
+    callsign = serializers.CharField(required=False, max_length=8)
+    status = serializers.ChoiceField(
+        required=False, choices=[choice for choice, _ in Passage.STATUS_CHOICES]
+    )
+    date_from = serializers.DateField(required=False)
+    date_to = serializers.DateField(required=False)
+    min_altitude = serializers.FloatField(required=False)
+    max_altitude = serializers.FloatField(required=False)
+    min_duration = serializers.IntegerField(required=False, min_value=0)
+    ordering = serializers.ChoiceField(
+        required=False, choices=PASSAGE_ORDERINGS, default="-started_at"
+    )
+
+    def to_internal_value(self, data):
+        # Le statut est accepté sans tenir compte de la casse, comme auparavant.
+        if hasattr(data, "copy") and data.get("status"):
+            data = data.copy()
+            data["status"] = data["status"].upper()
+        return super().to_internal_value(data)
+
+    def validate(self, attrs: dict) -> dict:
+        if (
+            attrs.get("date_from")
+            and attrs.get("date_to")
+            and attrs["date_from"] > attrs["date_to"]
+        ):
+            raise serializers.ValidationError(
+                {"date_to": "La date de fin doit être postérieure à la date de début."}
+            )
+        return attrs

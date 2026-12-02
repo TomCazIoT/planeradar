@@ -3,8 +3,9 @@
 Application web auto-hébergée de suivi des aéronefs passant près de sites
 configurables, à partir des données OpenSky Network.
 
-Ce dépôt contient le socle technique du MVP (phase 1 du cahier des charges).
-Les fonctionnalités métier sont ajoutées progressivement, phase par phase.
+Fonctions disponibles : gestion des sites, détection des passages, tableau de
+bord, journal (liste et carte des trajectoires), statistiques par catégorie
+d'aéronef, configuration (réglages, export/import, réinitialisation).
 
 ## Pile technique
 
@@ -13,7 +14,7 @@ Les fonctionnalités métier sont ajoutées progressivement, phase par phase.
 | Frontend | React 19 + TypeScript + Vite |
 | Cartographie | Leaflet + react-leaflet |
 | Backend | Python 3.13 + Django 5.2 LTS + Django REST Framework |
-| Collecte | Python + Celery (phase 3/4) |
+| Collecte | Python + Celery |
 | Planification | Celery Beat |
 | Broker / cache | Redis 8 |
 | Base de données | PostgreSQL 17 + PostGIS 3.7 |
@@ -60,7 +61,8 @@ make ps               # état des services
 make logs             # journaux en direct
 make down             # arrêt sans perte de données
 make migrate          # migrations Django
-make test-backend     # tests backend dans les conteneurs
+make makemigrations   # nouvelles migrations, écrites dans backend/
+make test-backend     # tests backend (image de test, service « tests »)
 make test-frontend    # tests frontend (Node 24 requis)
 make check            # lint + tests backend et frontend
 ```
@@ -86,9 +88,10 @@ Makefile            Commandes de développement et d'exploitation
 - `nginx` : point d'entrée HTTP, sert l'interface et relaie `/api/` et `/admin/`.
 - `frontend` : build React servi par Nginx.
 - `backend` : API Django via Gunicorn.
-- `collector` : worker Celery dédié à la collecte OpenSky (file `collector`).
-- `worker` : worker Celery des traitements et de la détection.
+- `collector` : worker Celery de la collecte OpenSky et de la détection des passages (file `collector`).
+- `worker` : worker Celery des tâches de fond (import de la base aéronefs, purges).
 - `scheduler` : Celery Beat.
+- `tests` : tests et lint backend, lancé uniquement par `make test-backend` / `make lint-backend` (profil `test`).
 - `db` : PostgreSQL + PostGIS, sans port publié.
 - `redis` : broker Celery et cache, sans port publié.
 
@@ -106,6 +109,8 @@ Le fichier `.env.example` sert de modèle et ne contient aucun secret.
 - [API](docs/api.md)
 - [Configuration](docs/configuration.md)
 - [Exploitation et diagnostic](docs/exploitation.md)
+- [Déploiement sur Raspberry Pi](docs/deploiement-raspberry-pi.md)
+- [Sécurité et confidentialité](docs/securite.md)
 - [Cahier des charges](fonctions/AirTracker_Cahier_des_charges_MVP.md)
 - [Direction artistique](DESIGN.md)
 - [Règles de développement](AGENTS.md)
@@ -139,3 +144,10 @@ surveillance et derniers passages.
 Phase 7 (stabilisation) terminée : guide de déploiement Raspberry Pi (ARM64),
 vérification des images et des ressources, documentation de sauvegarde et de
 diagnostic.
+
+Évolutions suivantes : statistiques par catégorie d'aéronef (profils moyens
+pondérés par la couverture de collecte), carte des trajectoires dans le
+journal, page Configuration (réglages sans redémarrage, rétention, export et
+import JSON, réinitialisation par catégorie). Un audit qualité et sécurité
+(2026-12-02) et son plan d'actions sont décrits dans
+[docs/securite.md](docs/securite.md).

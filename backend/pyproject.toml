@@ -42,5 +42,7 @@ ignore = [
 known-first-party = ["airtracker", "apps", "tests"]
 
 [tool.ruff.format]
+# Migrations générées par Django : non reformatées (même règle en CI et en local).
+exclude = ["**/migrations/*.py"]
 quote-style = "double"
 indent-style = "space"
