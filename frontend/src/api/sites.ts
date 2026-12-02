@@ -1,0 +1,87 @@
+import { apiRequest } from "./client";
+
+export interface Site {
+  id: number;
+  name: string;
+  address: string;
+  latitude: number;
+  longitude: number;
+  radius_m: number;
+  is_active: boolean;
+  archived_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface SiteInput {
+  name: string;
+  address: string;
+  latitude: number;
+  longitude: number;
+  radius_m: number;
+  is_active: boolean;
+}
+
+export interface GeocodingResult {
+  label: string;
+  latitude: number;
+  longitude: number;
+}
+
+interface PaginatedResponse<T> {
+  count: number;
+  next: string | null;
+  previous: string | null;
+  results: T[];
+}
+
+interface GeocodingResponse {
+  results: GeocodingResult[];
+}
+
+function toRelativePath(url: string): string {
+  try {
+    const parsed = new URL(url, window.location.origin);
+    return `${parsed.pathname}${parsed.search}`;
+  } catch {
+    return url;
+  }
+}
+
+/** Charge tous les sites non archivés, page par page, dans la limite de sécurité. */
+export async function fetchSites(signal?: AbortSignal): Promise<Site[]> {
+  const sites: Site[] = [];
+  let path: string | null = "/api/sites/?page_size=100";
+  let pageCount = 0;
+
+  while (path && pageCount < 20) {
+    const page: PaginatedResponse<Site> = await apiRequest<PaginatedResponse<Site>>(path, {
+      signal,
+    });
+    sites.push(...page.results);
+    path = page.next ? toRelativePath(page.next) : null;
+    pageCount += 1;
+  }
+
+  return sites;
+}
+
+export function createSite(input: SiteInput): Promise<Site> {
+  return apiRequest<Site>("/api/sites/", { method: "POST", body: input });
+}
+
+export function updateSite(id: number, input: Partial<SiteInput>): Promise<Site> {
+  return apiRequest<Site>(`/api/sites/${id}/`, { method: "PATCH", body: input });
+}
+
+export function archiveSite(id: number): Promise<void> {
+  return apiRequest<void>(`/api/sites/${id}/`, { method: "DELETE" });
+}
+
+export async function searchAddresses(query: string): Promise<GeocodingResult[]> {
+  const response = await apiRequest<GeocodingResponse>("/api/geocoding/search/", {
+    method: "POST",
+    body: { query },
+  });
+  return response.results;
+}

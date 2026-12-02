@@ -1,0 +1,60 @@
+# Journal des versions
+
+Toutes les évolutions notables d'AirTracker sont décrites ici. Le format suit
+[Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et la numérotation
+[SemVer](https://semver.org/lang/fr/).
+
+## [0.1.0] - Première publication
+
+Première version publique du MVP.
+
+### Fonctionnalités
+
+- **Sites** : création, modification et archivage de lieux surveillés avec un
+  rayon en mètres ; recherche d'adresse explicite (Nominatim) et ajustement
+  sur carte.
+- **Collecte** : interrogation planifiée d'OpenSky Network (authentification
+  OAuth2), regroupement des sites proches pour économiser le quota, gestion des
+  erreurs et des limites de fréquence.
+- **Détection des passages** : machine à états par couple site/aéronef,
+  hystérésis de sortie, traversées entre deux observations, interruptions ;
+  heures interpolées toujours marquées comme estimées.
+- **Base aéronefs** : import local de la base OpenSky (constructeur, modèle,
+  immatriculation, classe OACI), mise à jour hebdomadaire.
+- **Tableau de bord** : indicateurs du jour, carte des passages en cours,
+  derniers passages paginés.
+- **Journal** : liste filtrable et paginée ; carte des trajectoires par jour,
+  semaine, mois ou année, colorée par catégorie d'aéronef.
+- **Statistiques** : évolution par heure, jour, semaine ou mois, et profils
+  moyens (journée, semaine, année type) calculés sur les heures réellement
+  collectées.
+- **Configuration** : réglages sans redémarrage (intervalle de collecte, marge,
+  rétention, rayon par défaut), export et import JSON, réinitialisation par
+  catégorie ; réservée aux administrateurs.
+- **Connexion** : session Django avec option « Rester connecté ».
+
+### Sécurité
+
+- Audit qualité et sécurité du 2026-12-02 et corrections associées : Django
+  5.2.19, limite de connexion non contournable, filtres validés, en-têtes de
+  sécurité (CSP), limites Nginx sur les pages de connexion, conteneurs durcis,
+  image de production sans outils de développement. Détail dans
+  [docs/securite.md](docs/securite.md).
+
+### Exploitation
+
+- Déploiement Docker Compose (Nginx, Django/Gunicorn, Celery, Redis,
+  PostgreSQL + PostGIS), images multi-architecture.
+- Intégration continue : lint, tests, couverture minimale de 90 %, audit des
+  dépendances, build des images.
+- Site de présentation publié par GitHub Pages.
+
+### Limites connues
+
+- Compatibilité Raspberry Pi (ARM64) : images multi-architecture, mais build
+  et fonctionnement pas encore validés sur matériel réel.
+- Une position par collecte (60 s par défaut) : trajectoires en lignes
+  brisées, heures d'entrée et de sortie souvent estimées.
+- Pas de TLS intégré : prévu pour un réseau local, ou derrière un proxy TLS.
+
+[0.1.0]: https://github.com/TomCazIoT/planeradar/releases/tag/v0.1.0

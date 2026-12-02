@@ -1,0 +1,443 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>AirTracker</title>
+    <meta
+      name="description"
+      content="AirTracker : application auto-hébergée qui détecte et raconte les passages d'avions autour de vos lieux, à partir des données OpenSky Network."
+    />
+    <meta name="theme-color" content="#F7F8FA" />
+    <meta property="og:title" content="AirTracker" />
+    <meta
+      property="og:description"
+      content="Suivez les avions qui passent au-dessus de chez vous, sur votre propre serveur."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://tomcaziot.github.io/planeradar/" />
+    <meta property="og:locale" content="fr_FR" />
+    <!-- Les réseaux sociaux exigent une URL absolue pour l'image. -->
+    <meta
+      property="og:image"
+      content="https://tomcaziot.github.io/planeradar/assets/social-preview.png"
+    />
+    <meta property="og:image:width" content="1280" />
+    <meta property="og:image:height" content="640" />
+    <meta
+      property="og:image:alt"
+      content="AirTracker : les avions qui passent près de chez vous, enfin racontés."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="assets/style.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#contenu">Aller au contenu</a>
+
+    <header class="site-header">
+      <div class="container header-inner">
+        <a class="brand" href="./" aria-label="AirTracker, accueil">
+          <img src="assets/favicon.svg" alt="" width="32" height="32" />
+          <span>AirTracker</span>
+        </a>
+        <nav aria-label="Navigation principale">
+          <ul class="nav-links">
+            <li><a href="#fonctionnalites">Fonctionnalités</a></li>
+            <li><a href="#fonctionnement">Fonctionnement</a></li>
+            <li><a href="#demarrer">Démarrer</a></li>
+            <li><a href="#documentation">Documentation</a></li>
+            <li>
+              <a class="button button--secondary button--small" href="https://github.com/TomCazIoT/planeradar"
+                >GitHub</a
+              >
+            </li>
+          </ul>
+        </nav>
+      </div>
+    </header>
+
+    <main id="contenu">
+      <section class="hero" aria-labelledby="hero-title">
+        <div class="container hero-inner">
+          <div class="hero-text">
+            <p class="eyebrow">Application libre et auto-hébergée</p>
+            <h1 id="hero-title">Les avions qui passent près de chez vous, enfin racontés.</h1>
+            <p class="lead">
+              AirTracker surveille le ciel autour des lieux qui comptent pour vous, détecte chaque
+              passage d'avion et le garde en mémoire : heure, altitude, trajectoire, type
+              d'appareil. Le tout sur votre propre serveur, un Raspberry Pi suffit.
+            </p>
+            <div class="hero-actions">
+              <a class="button button--primary" href="#demarrer">Installer en une commande</a>
+              <a class="button button--secondary" href="https://github.com/TomCazIoT/planeradar"
+                >Voir le code</a
+              >
+            </div>
+            <p class="hero-note">
+              Données de vol : <a href="https://opensky-network.org/">OpenSky Network</a>. Projet
+              indépendant, sous licence MIT.
+            </p>
+          </div>
+
+          <figure class="hero-figure">
+            <svg
+              class="hero-map"
+              viewBox="0 0 480 360"
+              role="img"
+              aria-labelledby="hero-map-title hero-map-desc"
+            >
+              <title id="hero-map-title">Illustration de la carte des trajectoires</title>
+              <desc id="hero-map-desc">
+                Un site entouré de son rayon de surveillance, traversé par plusieurs trajectoires
+                colorées selon la catégorie d'avion, dont une portion estimée en pointillés.
+              </desc>
+              <defs>
+                <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+                  <path d="M32 0H0V32" fill="none" stroke="#E5E9F0" stroke-width="1" />
+                </pattern>
+              </defs>
+              <rect width="480" height="360" rx="20" fill="#FFFFFF" />
+              <rect width="480" height="360" rx="20" fill="url(#grid)" />
+              <path
+                d="M40 300 C120 250 150 280 230 230 S360 180 450 120"
+                fill="none"
+                stroke="#D9E3EF"
+                stroke-width="10"
+                stroke-linecap="round"
+              />
+              <circle cx="250" cy="185" r="64" fill="#EAF2FC" stroke="#477FCE" stroke-width="2" />
+              <path class="track" d="M30 70 L150 120 L250 160 L360 205 L460 250" stroke="#257DE0" />
+              <path class="track" d="M70 340 L170 250 L245 195" stroke="#257DE0" />
+              <path class="track track--dashed" d="M245 195 L300 150" stroke="#257DE0" />
+              <path class="track" d="M300 150 L380 85 L440 30" stroke="#257DE0" />
+              <path class="track" d="M20 210 L120 200 L230 190 L330 170 L470 140" stroke="#F47230" />
+              <path class="track" d="M160 20 L200 100 L240 175 L270 260 L300 345" stroke="#00B894" />
+              <path class="track" d="M420 330 L350 270 L290 215 L260 170 L230 120" stroke="#F2A600" />
+              <circle cx="250" cy="185" r="8" fill="#477FCE" stroke="#FFFFFF" stroke-width="3" />
+              <g class="legend" transform="translate(20 24)">
+                <rect width="200" height="34" rx="10" fill="#FFFFFF" stroke="#E5E9F0" />
+                <circle cx="18" cy="17" r="5" fill="#257DE0" />
+                <text x="28" y="21">Jet</text>
+                <circle cx="62" cy="17" r="5" fill="#F47230" />
+                <text x="72" y="21">Turbo.</text>
+                <circle cx="120" cy="17" r="5" fill="#00B894" />
+                <text x="130" y="21">Piston</text>
+                <circle cx="172" cy="17" r="5" fill="#F2A600" />
+                <text x="182" y="21">Héli.</text>
+              </g>
+            </svg>
+            <figcaption>Illustration : un site, son rayon, et les passages d'une journée.</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section id="fonctionnalites" class="section" aria-labelledby="features-title">
+        <div class="container">
+          <h2 id="features-title">Tout ce qu'il faut pour observer le ciel</h2>
+          <p class="section-lead">
+            Une interface claire, pensée pour la curiosité plutôt que pour la tour de contrôle.
+          </p>
+          <ul class="feature-grid">
+            <li class="card">
+              <h3>Vos lieux, vos rayons</h3>
+              <p>
+                Déclarez la maison, le bureau ou le chalet, choisissez un rayon de surveillance. Les
+                adresses sont géocodées à la demande et restent sur votre serveur.
+              </p>
+            </li>
+            <li class="card">
+              <h3>Détection fiable des passages</h3>
+              <p>
+                Entrées et sorties avec hystérésis, traversées entre deux observations, interruptions
+                signalées. Les heures estimées sont toujours marquées comme telles.
+              </p>
+            </li>
+            <li class="card">
+              <h3>Tableau de bord</h3>
+              <p>
+                Passages en cours sur la carte, derniers passages, nombre du jour et état de la
+                collecte, d'un coup d'œil.
+              </p>
+            </li>
+            <li class="card">
+              <h3>Journal et carte des trajectoires</h3>
+              <p>
+                Un journal filtrable et une carte des trajectoires par jour, semaine, mois ou année,
+                colorée par catégorie d'appareil pour voir les couloirs habituels.
+              </p>
+            </li>
+            <li class="card">
+              <h3>Statistiques honnêtes</h3>
+              <p>
+                Passages par heure, jour ou mois, et profils moyens (journée, semaine, année type)
+                calculés sur les seules périodes réellement collectées.
+              </p>
+            </li>
+            <li class="card">
+              <h3>Configuration sans redémarrage</h3>
+              <p>
+                Intervalle de collecte, rétention, rayon par défaut, export et import de la
+                configuration, réinitialisation par catégorie.
+              </p>
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="section section--tinted" aria-labelledby="stats-title">
+        <div class="container split">
+          <div>
+            <h2 id="stats-title">Des chiffres qui ne trichent pas</h2>
+            <p>
+              Une panne de collecte n'est jamais présentée comme un ciel vide : les périodes sans
+              données apparaissent hachurées, et les moyennes ne sont divisées que par les heures
+              réellement observées.
+            </p>
+            <ul class="check-list">
+              <li>Catégories issues de la base aéronefs OpenSky : jet, turbopropulseur, piston, hélicoptère.</li>
+              <li>Navigation par jour, semaine, mois ou année ; clic sur une barre pour zoomer.</li>
+              <li>Chaque graphique a son tableau de données équivalent.</li>
+            </ul>
+          </div>
+          <figure class="chart-figure">
+            <svg viewBox="0 0 360 220" role="img" aria-labelledby="chart-title chart-desc">
+              <title id="chart-title">Illustration du graphique des passages par jour</title>
+              <desc id="chart-desc">
+                Barres empilées par catégorie pour sept jours ; le jeudi, non collecté, est hachuré.
+              </desc>
+              <defs>
+                <pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                  <rect width="6" height="6" fill="#F7F8FA" />
+                  <line x1="0" y1="0" x2="0" y2="6" stroke="#D5DBE4" stroke-width="1.5" />
+                </pattern>
+              </defs>
+              <rect width="360" height="220" rx="16" fill="#FFFFFF" />
+              <g stroke="#E5E9F0">
+                <line x1="30" y1="40" x2="340" y2="40" />
+                <line x1="30" y1="90" x2="340" y2="90" />
+                <line x1="30" y1="140" x2="340" y2="140" />
+              </g>
+              <line x1="30" y1="190" x2="340" y2="190" stroke="#AAB3C1" />
+              <g>
+                <rect x="45" y="110" width="26" height="80" fill="#257DE0" />
+                <rect x="45" y="80" width="26" height="28" fill="#9AA5B5" />
+                <rect x="89" y="96" width="26" height="94" fill="#257DE0" />
+                <rect x="89" y="66" width="26" height="28" fill="#F47230" />
+                <rect x="133" y="120" width="26" height="70" fill="#257DE0" />
+                <rect x="133" y="100" width="26" height="18" fill="#00B894" />
+                <rect x="177" y="40" width="26" height="150" fill="url(#hatch)" />
+                <rect x="221" y="104" width="26" height="86" fill="#257DE0" />
+                <rect x="221" y="84" width="26" height="18" fill="#F2A600" />
+                <rect x="265" y="130" width="26" height="60" fill="#257DE0" />
+                <rect x="309" y="140" width="26" height="50" fill="#257DE0" />
+                <rect x="309" y="122" width="26" height="16" fill="#00B894" />
+              </g>
+              <g class="axis-labels">
+                <text x="58" y="206">lun</text>
+                <text x="102" y="206">mar</text>
+                <text x="146" y="206">mer</text>
+                <text x="190" y="206">jeu</text>
+                <text x="234" y="206">ven</text>
+                <text x="278" y="206">sam</text>
+                <text x="322" y="206">dim</text>
+              </g>
+            </svg>
+            <figcaption>Illustration : le jeudi, sans collecte, n'est pas compté comme un zéro.</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section id="fonctionnement" class="section" aria-labelledby="how-title">
+        <div class="container">
+          <h2 id="how-title">Comment ça marche</h2>
+          <ol class="pipeline">
+            <li>
+              <span class="step">1</span>
+              <h3>Collecte</h3>
+              <p>
+                Toutes les minutes (réglable), AirTracker interroge OpenSky sur une zone autour de vos
+                sites, en regroupant les sites proches pour économiser le quota.
+              </p>
+            </li>
+            <li>
+              <span class="step">2</span>
+              <h3>Détection</h3>
+              <p>
+                Un moteur testé indépendamment suit chaque couple site/avion : entrée, maintien,
+                sortie, traversée ou interruption.
+              </p>
+            </li>
+            <li>
+              <span class="step">3</span>
+              <h3>Mémoire</h3>
+              <p>
+                Passages, positions et trajectoires sont rangés dans PostgreSQL + PostGIS, avec une
+                durée de conservation que vous choisissez.
+              </p>
+            </li>
+            <li>
+              <span class="step">4</span>
+              <h3>Découverte</h3>
+              <p>
+                L'interface web affiche le tableau de bord, le journal, les cartes et les
+                statistiques.
+              </p>
+            </li>
+          </ol>
+
+          <div class="stack">
+            <h3>Sous le capot</h3>
+            <ul class="tags" aria-label="Technologies utilisées">
+              <li>React + TypeScript</li>
+              <li>Leaflet</li>
+              <li>Django + Django REST Framework</li>
+              <li>Celery + Redis</li>
+              <li>PostgreSQL + PostGIS</li>
+              <li>Nginx</li>
+              <li>Docker Compose (amd64, arm64)</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section id="demarrer" class="section section--tinted" aria-labelledby="start-title">
+        <div class="container split">
+          <div>
+            <h2 id="start-title">Démarrer</h2>
+            <p>
+              Prérequis : Docker Engine 24 ou plus récent et le plugin Docker Compose v2. Pour un
+              Raspberry Pi : modèle 4 ou 5, système 64 bits, 4 Go de RAM recommandés.
+            </p>
+            <p>
+              La première commande génère un fichier <code>.env</code> avec des secrets aléatoires,
+              construit les images et démarre tous les services. Le mot de passe du compte
+              <code>admin</code> est enregistré dans <code>.env</code>.
+            </p>
+            <p>
+              Pour collecter des données, renseignez vos identifiants OpenSky
+              (<code>OPENSKY_CLIENT_ID</code>, <code>OPENSKY_CLIENT_SECRET</code>) dans
+              <code>.env</code>, puis relancez.
+            </p>
+          </div>
+          <div class="terminal" role="group" aria-label="Commandes d'installation">
+            <pre><code><span class="prompt">$</span> git clone https://github.com/TomCazIoT/planeradar.git
+<span class="prompt">$</span> cd planeradar
+<span class="prompt">$</span> make up
+
+<span class="comment"># Interface : http://localhost:8090</span>
+<span class="comment"># Compte : admin, mot de passe dans .env</span></code></pre>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" aria-labelledby="privacy-title">
+        <div class="container">
+          <h2 id="privacy-title">Vos données restent chez vous</h2>
+          <div class="privacy-grid">
+            <div class="card">
+              <h3>Local d'abord</h3>
+              <p>
+                Adresses, passages et statistiques vivent dans votre base. Aucun compte en ligne,
+                aucune télémétrie.
+              </p>
+            </div>
+            <div class="card">
+              <h3>Flux sortants connus</h3>
+              <p>
+                OpenSky reçoit une zone géographique, Nominatim l'adresse que vous recherchez, le
+                serveur de tuiles les zones de carte affichées. C'est tout, et c'est documenté.
+              </p>
+            </div>
+            <div class="card">
+              <h3>Sécurité soignée</h3>
+              <p>
+                Session et CSRF, connexions limitées, en-têtes de sécurité, conteneurs sans
+                privilèges, audit des dépendances en intégration continue.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section section--tinted" aria-labelledby="limits-title">
+        <div class="container narrow">
+          <h2 id="limits-title">Bon à savoir</h2>
+          <ul class="check-list check-list--info">
+            <li>
+              AirTracker dépend de la couverture d'OpenSky Network : un avion non capté par son
+              réseau de récepteurs n'apparaît pas.
+            </li>
+            <li>
+              Avec une position par minute, les trajectoires sont des lignes brisées et les heures
+              d'entrée et de sortie souvent estimées, toujours signalées comme telles.
+            </li>
+            <li>
+              Ce n'est pas un calendrier de vols : AirTracker raconte ce qui est passé, il ne prédit
+              pas ce qui passera.
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <section id="documentation" class="section" aria-labelledby="docs-title">
+        <div class="container">
+          <h2 id="docs-title">Documentation</h2>
+          <ul class="doc-grid">
+            <li>
+              <a class="doc-link" href="https://github.com/TomCazIoT/planeradar/blob/main/README.md">
+                <strong>README</strong><span>Installation et commandes utiles</span>
+              </a>
+            </li>
+            <li>
+              <a class="doc-link" href="https://github.com/TomCazIoT/planeradar/blob/main/docs/architecture.md">
+                <strong>Architecture</strong><span>Services, modèle de données, choix techniques</span>
+              </a>
+            </li>
+            <li>
+              <a class="doc-link" href="https://github.com/TomCazIoT/planeradar/blob/main/docs/configuration.md">
+                <strong>Configuration</strong><span>Variables d'environnement et réglages</span>
+              </a>
+            </li>
+            <li>
+              <a class="doc-link" href="https://github.com/TomCazIoT/planeradar/blob/main/docs/api.md">
+                <strong>API</strong><span>Endpoints REST, filtres, erreurs</span>
+              </a>
+            </li>
+            <li>
+              <a class="doc-link" href="https://github.com/TomCazIoT/planeradar/blob/main/docs/exploitation.md">
+                <strong>Exploitation</strong><span>Sauvegarde, restauration, diagnostic</span>
+              </a>
+            </li>
+            <li>
+              <a
+                class="doc-link"
+                href="https://github.com/TomCazIoT/planeradar/blob/main/docs/deploiement-raspberry-pi.md"
+              >
+                <strong>Raspberry Pi</strong><span>Déploiement ARM64 et ressources</span>
+              </a>
+            </li>
+            <li>
+              <a class="doc-link" href="https://github.com/TomCazIoT/planeradar/blob/main/docs/securite.md">
+                <strong>Sécurité</strong><span>Droits, flux de données, audit</span>
+              </a>
+            </li>
+          </ul>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <p>
+          AirTracker est un logiciel libre sous
+          <a href="https://github.com/TomCazIoT/planeradar/blob/main/LICENSE">licence MIT</a>.
+        </p>
+        <p>
+          Données de vol fournies par <a href="https://opensky-network.org/">OpenSky Network</a>.
+          AirTracker n'est ni affilié ni approuvé par OpenSky Network.
+        </p>
+      </div>
+    </footer>
+  </body>
+</html>

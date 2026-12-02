@@ -1,0 +1,228 @@
+name: airtracker
+
+# Empêche tout processus d'acquérir de nouveaux privilèges (binaires setuid).
+x-hardening: &hardening
+  security_opt:
+    - no-new-privileges:true
+
+x-backend-base: &backend-base
+  <<: *hardening
+  build:
+    context: ./backend
+    target: runtime
+  env_file:
+    - .env
+  restart: unless-stopped
+  depends_on:
+    db:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+
+services:
+  db:
+    <<: *hardening
+    build:
+      context: ./docker/db
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-airtracker}
+      POSTGRES_USER: ${POSTGRES_USER:-airtracker}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD doit être renseigné}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-airtracker} -d ${POSTGRES_DB:-airtracker}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    networks:
+      - data
+    restart: unless-stopped
+    mem_limit: 1g
+
+  redis:
+    <<: *hardening
+    image: redis:8.2.11-bookworm
+    command: ["redis-server", "--appendonly", "yes", "--save", "60", "1"]
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - data
+    restart: unless-stopped
+    mem_limit: 256m
+
+  backend:
+    <<: *backend-base
+    command:
+      - gunicorn
+      - airtracker.wsgi:application
+      - --bind
+      - 0.0.0.0:8000
+      - --workers
+      - "2"
+      - --timeout
+      - "60"
+      - --access-logfile
+      - "-"
+    environment:
+      WAIT_FOR_DB: "1"
+      RUN_MIGRATIONS: "1"
+      RUN_COLLECTSTATIC: "1"
+      BOOTSTRAP_ADMIN: "1"
+    volumes:
+      - static_data:/app/staticfiles
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health/', timeout=5)"
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    networks:
+      - edge
+      - data
+    mem_limit: 512m
+
+  collector:
+    <<: *backend-base
+    command:
+      - celery
+      - -A
+      - airtracker
+      - worker
+      - --loglevel=INFO
+      - --queues=collector
+      - --concurrency=1
+      - --hostname=collector@%h
+    environment:
+      WAIT_FOR_DB: "1"
+    healthcheck:
+      test: ["CMD-SHELL", "celery -A airtracker inspect ping -d collector@$$(hostname) --timeout 5"]
+      interval: 60s
+      timeout: 15s
+      retries: 3
+      start_period: 30s
+    networks:
+      - data
+    mem_limit: 384m
+
+  worker:
+    <<: *backend-base
+    command:
+      - celery
+      - -A
+      - airtracker
+      - worker
+      - --loglevel=INFO
+      - --concurrency=2
+      - --hostname=worker@%h
+    environment:
+      WAIT_FOR_DB: "1"
+    healthcheck:
+      test: ["CMD-SHELL", "celery -A airtracker inspect ping -d worker@$$(hostname) --timeout 5"]
+      interval: 60s
+      timeout: 15s
+      retries: 3
+      start_period: 30s
+    networks:
+      - data
+    mem_limit: 512m
+
+  scheduler:
+    <<: *backend-base
+    command:
+      - celery
+      - -A
+      - airtracker
+      - beat
+      - --loglevel=INFO
+      - --pidfile=/tmp/celerybeat.pid
+    environment:
+      WAIT_FOR_DB: "1"
+    healthcheck:
+      test: ["CMD-SHELL", "test -f /tmp/celerybeat.pid"]
+      interval: 60s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    networks:
+      - data
+    mem_limit: 192m
+
+  frontend:
+    <<: *hardening
+    build:
+      context: ./frontend
+      args:
+        VITE_TILE_URL: ${VITE_TILE_URL:-}
+        VITE_TILE_ATTRIBUTION: ${VITE_TILE_ATTRIBUTION:-}
+    networks:
+      - edge
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/ >/dev/null"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    mem_limit: 128m
+
+  nginx:
+    <<: *hardening
+    image: nginx:1.30.8-alpine
+    ports:
+      - "${AIRTRACKER_PORT:-8090}:80"
+    volumes:
+      - ./docker/nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./docker/nginx/proxy_headers.inc:/etc/nginx/conf.d/proxy_headers.inc:ro
+      - ./docker/nginx/admin_headers.inc:/etc/nginx/conf.d/admin_headers.inc:ro
+      - static_data:/srv/static:ro
+    depends_on:
+      backend:
+        condition: service_healthy
+      frontend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/healthz >/dev/null"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    networks:
+      - edge
+    restart: unless-stopped
+    mem_limit: 128m
+
+  # Tests et lint backend, lancés à la demande : `make test-backend`.
+  # Image `test` (avec pytest, ruff, coverage), jamais démarrée par `up`.
+  tests:
+    <<: *backend-base
+    build:
+      context: ./backend
+      target: test
+    profiles: ["test"]
+    restart: "no"
+    command: ["pytest"]
+    environment:
+      WAIT_FOR_DB: "1"
+    networks:
+      - data
+
+volumes:
+  pgdata:
+  redisdata:
+  static_data:
+
+networks:
+  edge:
+  data:
