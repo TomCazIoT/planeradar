@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -25,19 +25,23 @@ function page(results: unknown[], count = results.length) {
   return jsonResponse({ count, next: null, previous: null, results });
 }
 
-function stubApi(collector: Response) {
-  vi.stubGlobal(
-    "fetch",
-    vi.fn(async (url: string) => {
-      if (url.startsWith("/api/system/collector/")) return collector;
-      if (url.startsWith("/api/system/status/")) return jsonResponse({ status: "ok" });
-      if (url.startsWith("/api/passages/")) {
-        if (url.includes("date_from")) return page([PASSAGE], 12);
-        return page([PASSAGE]);
-      }
-      return page([]);
-    }),
-  );
+function stubApi(collector: Response, latestCount = 1) {
+  const fetchMock = vi.fn(async (url: string) => {
+    if (url.startsWith("/api/system/collector/")) return collector;
+    if (url.startsWith("/api/system/status/")) return jsonResponse({ status: "ok" });
+    if (url.startsWith("/api/passages/")) {
+      if (url.includes("date_from")) return page([PASSAGE], 12);
+      if (url.includes("status=OPEN")) return page([PASSAGE]);
+      const pageNumber = Number(new URLSearchParams(url.split("?")[1]).get("page"));
+      return page(
+        [{ ...PASSAGE, id: 100 + pageNumber, callsign: `LAT${pageNumber}` }],
+        latestCount,
+      );
+    }
+    return page([]);
+  });
+  vi.stubGlobal("fetch", fetchMock);
+  return fetchMock;
 }
 
 function renderPage() {
@@ -62,11 +66,36 @@ describe("DashboardPage", () => {
 
     renderPage();
 
-    expect(await screen.findAllByText("AFR123")).toHaveLength(2);
+    expect(await screen.findByRole("link", { name: "AFR123" })).toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: "LAT1" })).toBeInTheDocument();
     expect(indicator("Passages aujourd'hui")).toHaveTextContent("12");
     expect(indicator("Passages en cours")).toHaveTextContent("1");
     expect(indicator("Dernière collecte réussie")).toHaveTextContent("2026");
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("pagine les derniers passages par 10 côté serveur", async () => {
+    const fetchMock = stubApi(
+      jsonResponse({ status: "success", last_success_at: "2026-11-27T10:05:00+00:00" }),
+      25,
+    );
+
+    renderPage();
+
+    expect(await screen.findByRole("link", { name: "LAT1" })).toBeInTheDocument();
+    expect(screen.getByText("25 passages")).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledWith("/api/passages/?page=1&page_size=10", expect.anything());
+    const pagination = screen.getByRole("navigation", {
+      name: "Pagination des derniers passages",
+    });
+    expect(pagination).toHaveTextContent("Page 1 sur 3");
+    expect(screen.getByRole("button", { name: "Précédent" })).toBeDisabled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Suivant" }));
+
+    expect(await screen.findByRole("link", { name: "LAT2" })).toBeInTheDocument();
+    expect(pagination).toHaveTextContent("Page 2 sur 3");
+    expect(screen.queryByRole("link", { name: "LAT1" })).not.toBeInTheDocument();
   });
 
   it("signale une collecte en échec", async () => {

@@ -1,4 +1,4 @@
-type BadgeTone = "positive" | "negative" | "neutral";
+type BadgeTone = "positive" | "warning" | "negative" | "neutral";
 
 interface StatusBadgeProps {
   tone: BadgeTone;

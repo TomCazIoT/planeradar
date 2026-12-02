@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 
 import { fetchCollectorStatus, type CollectorStatus } from "../api/collector";
-import { fetchOpenPassages, fetchPassageCount, fetchPassages, type Passage } from "../api/passages";
+import { fetchOpenPassages, fetchPassageCount, type Passage } from "../api/passages";
 
 const REFRESH_INTERVAL_MS = 30_000;
 
@@ -10,7 +10,6 @@ const DAY_FORMATTER = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris
 
 export interface DashboardData {
   /** `null` : donnée indisponible (en cours de chargement ou en erreur). */
-  latest: Passage[] | null;
   open: Passage[] | null;
   todayCount: number | null;
   collector: CollectorStatus | null;
@@ -18,7 +17,6 @@ export interface DashboardData {
 }
 
 const INITIAL_DATA: DashboardData = {
-  latest: null,
   open: null,
   todayCount: null,
   collector: null,
@@ -39,15 +37,13 @@ export function useDashboardData(): DashboardData {
 
     const load = async () => {
       const results = await Promise.allSettled([
-        fetchPassages({}, signal),
         fetchOpenPassages(signal),
         fetchPassageCount(DAY_FORMATTER.format(new Date()), signal),
         fetchCollectorStatus(signal),
       ]);
       if (signal.aborted) return;
-      const [latest, open, todayCount, collector] = results;
+      const [open, todayCount, collector] = results;
       setData({
-        latest: valueOrNull(latest)?.results.slice(0, 5) ?? null,
         open: valueOrNull(open),
         todayCount: valueOrNull(todayCount),
         collector: valueOrNull(collector),

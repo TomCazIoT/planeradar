@@ -1,4 +1,4 @@
-import { apiGet } from "./client";
+import { ApiError, apiGet } from "./client";
 
 export interface PassagePosition {
   id: number;
@@ -99,6 +99,25 @@ export async function fetchPassages(
 export async function fetchOpenPassages(signal?: AbortSignal): Promise<Passage[]> {
   const result = await fetchPassages({ status: "OPEN" }, signal);
   return result.results;
+}
+
+export interface PassagePage {
+  count: number;
+  results: Passage[];
+}
+
+/** Une page de passages, du plus récent au plus ancien (`page` commence à 1). */
+export async function fetchPassagePage(
+  page: number,
+  pageSize: number,
+  signal?: AbortSignal,
+): Promise<PassagePage> {
+  const params = new URLSearchParams({ page: String(page), page_size: String(pageSize) });
+  const response = await apiGet<PaginatedResponse<Passage>>(`/api/passages/?${params}`, signal);
+  if (typeof response?.count !== "number" || !Array.isArray(response.results)) {
+    throw new ApiError("Réponse inattendue du service pour la liste des passages.");
+  }
+  return { count: response.count, results: response.results };
 }
 
 /** Nombre de passages commencés le jour donné (AAAA-MM-JJ). */

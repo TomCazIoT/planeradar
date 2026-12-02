@@ -1,50 +1,24 @@
 import { Link, useNavigate } from "react-router-dom";
 
-import type { Passage } from "../api/passages";
+import Pagination from "../components/Pagination";
+import PassageTable from "../components/PassageTable";
 import type { AircraftMarkerData } from "../components/SitesMap";
 import SitesMap from "../components/SitesMap";
-import StatusBadge from "../components/StatusBadge";
 import { useDashboardData } from "../hooks/useDashboardData";
+import { useLatestPassages } from "../hooks/useLatestPassages";
 import { useSites } from "../hooks/useSites";
 import { useSystemStatus } from "../hooks/useSystemStatus";
 
-const STATUS_LABELS: Record<Passage["status"], string> = {
-  OPEN: "En cours",
-  CLOSED: "Clôturé",
-  INTERRUPTED: "Interrompu",
-};
-
 function formatDate(value: string): string {
   return new Date(value).toLocaleString("fr-FR");
-}
-
-function PassageList({ passages }: { passages: Passage[] }) {
-  return (
-    <ul className="site-list">
-      {passages.map((passage) => (
-        <li key={passage.id} className="site-card">
-          <div className="site-card-header">
-            <h3>{passage.callsign || passage.icao24}</h3>
-            <StatusBadge tone={passage.status === "OPEN" ? "positive" : "neutral"}>
-              {STATUS_LABELS[passage.status]}
-            </StatusBadge>
-          </div>
-          <p className="site-address">{passage.site_name}</p>
-          <p className="card-meta">Début : {formatDate(passage.started_at)}</p>
-          <Link to={`/passages/${passage.id}`} className="button button--secondary">
-            Détail
-          </Link>
-        </li>
-      ))}
-    </ul>
-  );
 }
 
 export default function DashboardPage() {
   const navigate = useNavigate();
   const { state: sitesState } = useSites();
   const { state: systemState } = useSystemStatus();
-  const { latest, open, todayCount, collector, hasError } = useDashboardData();
+  const { open, todayCount, collector, hasError } = useDashboardData();
+  const latest = useLatestPassages();
   const sites = sitesState.status === "ready" ? sitesState.sites : [];
   const openPassages = open ?? [];
 
@@ -76,7 +50,8 @@ export default function DashboardPage() {
   } else if (collector?.status === "partial") {
     alerts.push("La dernière collecte est incomplète.");
   }
-  if (hasError || sitesState.status === "error") {
+  const latestUnavailable = !latest.loading && latest.passages === null;
+  if (hasError || latestUnavailable || sitesState.status === "error") {
     alerts.push("Certaines données du tableau de bord sont indisponibles.");
   }
 
@@ -147,20 +122,42 @@ export default function DashboardPage() {
         ) : open.length === 0 ? (
           <p className="empty-state">Aucun passage en cours.</p>
         ) : (
-          <PassageList passages={open} />
+          <PassageTable passages={open} labelledBy="open-passages-title" />
         )}
       </section>
 
       <section className="card" aria-labelledby="latest-passages-title">
         <div className="card-header">
           <h2 id="latest-passages-title">Derniers passages</h2>
+          {latest.count !== null && latest.count > 0 && (
+            <span className="muted tabular">
+              {latest.count} passage{latest.count > 1 ? "s" : ""}
+            </span>
+          )}
         </div>
-        {latest === null ? (
-          <p className="empty-state">Derniers passages indisponibles pour le moment.</p>
-        ) : latest.length === 0 ? (
+        {latest.passages === null ? (
+          <p className="empty-state">
+            {latest.loading
+              ? "Chargement des derniers passages..."
+              : "Derniers passages indisponibles pour le moment."}
+          </p>
+        ) : latest.passages.length === 0 ? (
           <p className="empty-state">Aucun passage enregistré pour le moment.</p>
         ) : (
-          <PassageList passages={latest} />
+          <>
+            <PassageTable
+              passages={latest.passages}
+              labelledBy="latest-passages-title"
+              busy={latest.loading}
+            />
+            <Pagination
+              page={latest.requestedPage}
+              pageCount={latest.pageCount}
+              onPageChange={latest.setPage}
+              label="Pagination des derniers passages"
+              disabled={latest.loading}
+            />
+          </>
         )}
       </section>
     </>
