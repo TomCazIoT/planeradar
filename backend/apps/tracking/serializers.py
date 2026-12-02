@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from rest_framework import serializers
 
+from apps.sites.models import Site
+from apps.tracking import statistics
 from apps.tracking.models import Aircraft, Passage, Position
 
 
@@ -107,3 +109,55 @@ class PassageDetailSerializer(PassageSerializer):
 
     class Meta(PassageSerializer.Meta):
         fields = PassageSerializer.Meta.fields + ("positions",)
+
+
+class StatisticsQuerySerializer(serializers.Serializer):
+    """Paramètres communs des statistiques : période en jours locaux et site."""
+
+    date_from = serializers.DateField()
+    date_to = serializers.DateField()
+    site = serializers.PrimaryKeyRelatedField(queryset=Site.objects.all(), required=False)
+
+    def validate(self, attrs: dict) -> dict:
+        if attrs["date_from"] > attrs["date_to"]:
+            raise serializers.ValidationError(
+                {"date_to": "La date de fin doit être postérieure à la date de début."}
+            )
+        if (attrs["date_to"] - attrs["date_from"]).days + 1 > statistics.MAX_PERIOD_DAYS:
+            raise serializers.ValidationError(
+                {
+                    "date_from": (
+                        f"La période ne peut pas dépasser {statistics.MAX_PERIOD_DAYS} jours."
+                    )
+                }
+            )
+        return attrs
+
+    def to_query(self) -> statistics.StatisticsQuery:
+        data = self.validated_data
+        return statistics.StatisticsQuery(
+            date_from=data["date_from"], date_to=data["date_to"], site=data.get("site")
+        )
+
+
+class TimelineQuerySerializer(StatisticsQuerySerializer):
+    granularity = serializers.ChoiceField(choices=[item.value for item in statistics.Granularity])
+
+    def validate(self, attrs: dict) -> dict:
+        attrs = super().validate(attrs)
+        granularity = statistics.Granularity(attrs["granularity"])
+        buckets = statistics.count_buckets(attrs["date_from"], attrs["date_to"], granularity)
+        if buckets > statistics.MAX_BUCKETS:
+            raise serializers.ValidationError(
+                {
+                    "granularity": (
+                        f"Période trop longue pour cette granularité ({buckets} tranches, "
+                        f"{statistics.MAX_BUCKETS} au maximum)."
+                    )
+                }
+            )
+        return attrs
+
+
+class ProfileQuerySerializer(StatisticsQuerySerializer):
+    period = serializers.ChoiceField(choices=[item.value for item in statistics.ProfilePeriod])

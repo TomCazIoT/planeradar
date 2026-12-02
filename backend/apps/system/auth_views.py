@@ -5,6 +5,7 @@ from django.middleware.csrf import get_token
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import csrf_protect
 from rest_framework import serializers, status
+from rest_framework.authentication import SessionAuthentication
 from rest_framework.permissions import AllowAny
 from rest_framework.request import Request
 from rest_framework.response import Response
@@ -27,7 +28,9 @@ class CsrfTokenView(APIView):
 
 
 class SessionView(APIView):
-    authentication_classes: list = []
+    # La session doit être lue pour indiquer l'état de connexion ; AllowAny garde
+    # l'endpoint public. Pas de contrôle CSRF sur un GET.
+    authentication_classes = [SessionAuthentication]
     permission_classes = [AllowAny]
 
     def get(self, request: Request) -> Response:

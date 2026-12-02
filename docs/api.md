@@ -20,6 +20,8 @@ Préfixe : `/api/`. Les réponses sont en JSON. Les listes sont paginées
 | `PATCH` | `/api/sites/{id}/` | Modification partielle. |
 | `DELETE` | `/api/sites/{id}/` | Archivage logique. Réponse `204`. |
 | `POST` | `/api/geocoding/search/` | Recherche explicite d'adresses. |
+| `GET` | `/api/statistics/timeline/` | Passages par tranche (heure, jour, semaine, mois) et par catégorie d'aéronef. |
+| `GET` | `/api/statistics/profile/` | Nombre moyen de passages par heure, jour de la semaine ou mois. |
 
 Toutes les routes API, sauf `/api/health/` et les routes de session, CSRF et
 connexion, exigent une session authentifiée. La connexion utilise les comptes
@@ -136,6 +138,88 @@ GET /api/system/opensky/
 `configured` vaut `false` si `OPENSKY_CLIENT_ID` ou `OPENSKY_CLIENT_SECRET` est
 vide ; dans ce cas aucune requête n'est émise. `quota` vaut `null` tant qu'aucune
 requête OpenSky n'a été effectuée par le processus courant.
+
+### Statistiques
+
+Paramètres communs :
+
+- `date_from`, `date_to` : jours locaux `AAAA-MM-JJ`, bornes incluses,
+  obligatoires ; période de 3660 jours au plus ;
+- `site` : identifiant de site, optionnel. Sans site, les passages de tous les
+  sites s'additionnent : un aéronef passant près de deux sites compte deux fois.
+
+Règles de calcul :
+
+- fuseau `TIME_ZONE` (`Europe/Paris` par défaut) ; un passage est rattaché à son
+  heure de début ;
+- catégorie déduite de la classe ICAO de l'aéronef (`L2J`, `H1T`…) : `jet`,
+  `turboprop`, `piston`, `helicopter`, `other` (autre descripteur valide :
+  autogire, convertible, moteur électrique…) ou `unknown` (classe absente) ;
+- une heure est **collectée** si au moins une collecte `SUCCESS` ou `PARTIAL` a
+  démarré pendant cette heure. Avec `site`, les heures antérieures à la
+  création du site ne sont pas collectées. Une tranche sans heure collectée ne
+  signifie pas « aucun avion » mais « pas de donnée » ;
+- les agrégats sont calculés par heure locale : le jour du passage à l'heure
+  d'hiver, les deux occurrences de 2 h sont fusionnées.
+
+```http
+GET /api/statistics/timeline/?granularity=day&date_from=2026-12-01&date_to=2026-12-03
+```
+
+`granularity` : `hour`, `day`, `week` (semaine ISO, du lundi au dimanche) ou
+`month`. Au plus 1000 tranches (vue par heure : 41 jours), sinon `400`.
+Toutes les tranches de la période sont renvoyées, y compris vides.
+
+```json
+{
+  "granularity": "day",
+  "timezone": "Europe/Paris",
+  "categories": [{ "key": "jet", "label": "Jet" }, "…"],
+  "buckets": [
+    {
+      "start": "2026-12-01T00:00:00+01:00",
+      "total": 4,
+      "counts": { "jet": 3, "unknown": 1 },
+      "collected_hours": 9
+    }
+  ]
+}
+```
+
+```http
+GET /api/statistics/profile/?period=week&date_from=2026-11-01&date_to=2026-11-30
+```
+
+`period` :
+
+- `day` : 24 créneaux (heure 0 à 23), moyenne **par heure** = passages ÷ heures
+  collectées sur ce créneau ;
+- `week` : 7 créneaux (1 = lundi), moyenne **par jour** = passages ÷ (heures
+  collectées ÷ 24) ;
+- `year` : 12 créneaux (mois), moyenne **par jour**, même calcul.
+
+```json
+{
+  "period": "week",
+  "unit": "per_day",
+  "timezone": "Europe/Paris",
+  "collected_hours": 312,
+  "categories": ["…"],
+  "slots": [
+    {
+      "slot": 2,
+      "total": 4,
+      "counts": { "jet": 4 },
+      "collected_hours": 12,
+      "average": 8.0,
+      "averages": { "jet": 8.0 }
+    }
+  ]
+}
+```
+
+`average` vaut `null` (et `averages` `{}`) quand le créneau n'a aucune heure
+collectée : la moyenne est indisponible, elle n'est pas nulle.
 
 ## Endpoints prévus
 

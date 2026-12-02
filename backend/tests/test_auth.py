@@ -66,6 +66,25 @@ def test_login_accepts_local_browser_origin() -> None:
     assert response.status_code == 200
 
 
+@pytest.mark.parametrize("remember_me", [False, True])
+def test_session_endpoint_reports_logged_in_user(remember_me: bool) -> None:
+    User.objects.create_user(username="pilot", password="correct-password")
+    client = APIClient(enforce_csrf_checks=True)
+    csrf_token = client.get(reverse("system:csrf")).json()["csrf_token"]
+    client.post(
+        reverse("system:login"),
+        {"username": "pilot", "password": "correct-password", "remember_me": remember_me},
+        format="json",
+        HTTP_X_CSRFTOKEN=csrf_token,
+    )
+
+    response = client.get(reverse("system:session"))
+
+    assert response.status_code == 200
+    assert response.json()["authenticated"] is True
+    assert response.json()["username"] == "pilot"
+
+
 def test_login_without_remember_me_expires_at_browser_close() -> None:
     User.objects.create_user(username="pilot", password="correct-password")
     client = APIClient()

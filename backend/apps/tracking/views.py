@@ -13,6 +13,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.sites.models import Site
+from apps.tracking import statistics
 from apps.tracking.models import Aircraft, Passage, Position
 from apps.tracking.serializers import (
     AircraftSerializer,
@@ -20,6 +21,8 @@ from apps.tracking.serializers import (
     PassageDetailSerializer,
     PassageSerializer,
     PositionSerializer,
+    ProfileQuerySerializer,
+    TimelineQuerySerializer,
 )
 
 
@@ -183,3 +186,23 @@ class SiteStatisticsView(APIView):
                 "average_duration_seconds": avg_duration,
             }
         )
+
+
+class TimelineStatisticsView(APIView):
+    """Nombre de passages par tranche de temps et par catégorie d'aéronef."""
+
+    def get(self, request: Request) -> Response:
+        serializer = TimelineQuerySerializer(data=request.query_params)
+        serializer.is_valid(raise_exception=True)
+        granularity = statistics.Granularity(serializer.validated_data["granularity"])
+        return Response(statistics.build_timeline(serializer.to_query(), granularity))
+
+
+class ProfileStatisticsView(APIView):
+    """Nombre moyen de passages par heure, jour de la semaine ou mois."""
+
+    def get(self, request: Request) -> Response:
+        serializer = ProfileQuerySerializer(data=request.query_params)
+        serializer.is_valid(raise_exception=True)
+        period = statistics.ProfilePeriod(serializer.validated_data["period"])
+        return Response(statistics.build_profile(serializer.to_query(), period))

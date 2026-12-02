@@ -1,6 +1,7 @@
 import {
   Activity,
   BookOpen,
+  ChartColumnStacked,
   LayoutDashboard,
   MapPin,
   Plane,
@@ -20,6 +21,7 @@ const NAV_ITEMS: NavItem[] = [
   { to: "/", label: "Tableau de bord", icon: LayoutDashboard },
   { to: "/sites", label: "Sites", icon: MapPin },
   { to: "/passages", label: "Journal des passages", icon: BookOpen },
+  { to: "/statistiques", label: "Statistiques", icon: ChartColumnStacked },
   { to: "/etat-du-service", label: "État du service", icon: Activity },
   { to: "/configuration", label: "Configuration", icon: Settings },
 ];

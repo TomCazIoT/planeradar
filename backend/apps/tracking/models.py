@@ -15,6 +15,8 @@ class Aircraft(models.Model):
     manufacturer = models.CharField("constructeur", max_length=128, blank=True)
     model = models.CharField("modèle", max_length=128, blank=True)
     aircraft_type = models.CharField("type", max_length=64, blank=True)
+    # Descripteur ICAO (ex. « L2J ») : type de voilure, nombre et type de moteurs.
+    icao_aircraft_class = models.CharField("classe ICAO", max_length=8, blank=True)
     created_at = models.DateTimeField("créé le", auto_now_add=True)
     updated_at = models.DateTimeField("modifié le", auto_now=True)
 
@@ -115,6 +117,8 @@ class AircraftMetadata(models.Model):
     manufacturer = models.CharField("constructeur", max_length=128, blank=True)
     model = models.CharField("modèle", max_length=128, blank=True)
     aircraft_type = models.CharField("type", max_length=64, blank=True)
+    # Descripteur ICAO (ex. « L2J ») : type de voilure, nombre et type de moteurs.
+    icao_aircraft_class = models.CharField("classe ICAO", max_length=8, blank=True)
     updated_at = models.DateTimeField("mis à jour le", auto_now=True)
 
     class Meta:

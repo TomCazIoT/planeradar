@@ -11,6 +11,15 @@
   --color-danger: #d96c6c;
   --color-disabled: #aab3c1;
 
+  /* Catégories d'aéronefs dans les graphiques : ordre fixe, palette validée
+     (séparation daltonisme ΔE ≥ 11,8). « Inconnu » reste volontairement gris. */
+  --chart-jet: #257de0;
+  --chart-turboprop: #f47230;
+  --chart-piston: #00b894;
+  --chart-helicopter: #f2a600;
+  --chart-other: #6a4ce2;
+  --chart-unknown: #9aa5b5;
+
   --radius-sm: 8px;
   --radius-md: 12px;
   --radius-lg: 16px;
@@ -534,7 +543,8 @@ button {
   font-weight: 600;
 }
 
-.field input {
+.field input,
+.field select {
   width: 100%;
   padding: 9px 11px;
   color: var(--color-text);
@@ -544,7 +554,8 @@ button {
   border-radius: var(--radius-sm);
 }
 
-.field input:focus {
+.field input:focus,
+.field select:focus {
   border-color: var(--color-primary);
 }
 
@@ -868,5 +879,205 @@ button {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     scroll-behavior: auto !important;
+  }
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Statistiques */
+
+.statistics-site {
+  width: min(100%, 280px);
+  margin-bottom: 0;
+}
+
+.period-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  margin-bottom: var(--space-4);
+}
+
+.period-nav-label {
+  min-width: 15rem;
+  font-size: 16px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.period-nav-label::first-letter {
+  text-transform: uppercase;
+}
+
+.period-nav-arrow {
+  padding: 7px;
+}
+
+.period-nav-today {
+  margin-left: auto;
+}
+
+.profile-range {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  align-items: center;
+  margin-bottom: var(--space-4);
+  font-size: 13px;
+}
+
+.chart-hit--link {
+  cursor: pointer;
+}
+
+.chart-tooltip-hint {
+  margin-top: 2px;
+  color: var(--color-primary);
+  font-size: 11px;
+}
+
+.statistics-result[aria-busy="true"] {
+  opacity: 0.6;
+}
+
+.chip:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.chart-caption {
+  margin-bottom: var(--space-3);
+  font-size: 13px;
+}
+
+.chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  margin-bottom: var(--space-3);
+  font-size: 13px;
+}
+
+.chart-legend li {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.chart-swatch {
+  display: inline-block;
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+
+.chart-swatch--uncollected {
+  background: repeating-linear-gradient(
+    45deg,
+    var(--color-bg) 0 2px,
+    var(--color-disabled) 2px 3px
+  );
+  border: 1px solid var(--color-border);
+}
+
+.chart-scroll {
+  overflow-x: auto;
+}
+
+.chart-canvas {
+  position: relative;
+}
+
+.chart-canvas svg {
+  display: block;
+}
+
+.chart-grid {
+  stroke: var(--color-border);
+  stroke-width: 1;
+}
+
+.chart-baseline {
+  stroke: var(--color-disabled);
+  stroke-width: 1;
+}
+
+.chart-axis-label {
+  font-size: 11px;
+  fill: var(--color-text-muted);
+  dominant-baseline: middle;
+  font-variant-numeric: tabular-nums;
+}
+
+.chart-hover {
+  fill: var(--color-primary-soft);
+}
+
+.chart-uncollected-bg {
+  fill: var(--color-bg);
+}
+
+.chart-uncollected-line {
+  stroke: #d5dbe4;
+  stroke-width: 1;
+}
+
+.chart-tooltip {
+  position: absolute;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 170px;
+  padding: var(--space-2) var(--space-3);
+  font-size: 12px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-soft);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.chart-tooltip-row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.chart-tooltip-row .tabular {
+  margin-left: auto;
+  padding-left: var(--space-3);
+}
+
+.chart-tooltip-total {
+  margin-top: 2px;
+  padding-top: 2px;
+  font-weight: 600;
+  border-top: 1px solid var(--color-border);
+}
+
+.chart-table-toggle {
+  margin-top: var(--space-3);
+}
+
+@media (max-width: 900px) {
+  .period-nav-label {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .period-nav-today {
+    margin-left: 0;
   }
 }

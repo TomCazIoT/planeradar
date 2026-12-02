@@ -26,9 +26,15 @@ COLUMNS = {
     "manufacturerName": "manufacturer",
     "model": "model",
     "typecode": "aircraft_type",
+    "icaoAircraftClass": "icao_aircraft_class",
 }
+# Colonnes absentes des exports OpenSky plus anciens : importées si présentes.
+OPTIONAL_COLUMNS = frozenset({"icaoAircraftClass"})
+REQUIRED_COLUMNS = frozenset({"icao24", *COLUMNS}) - OPTIONAL_COLUMNS
 ENRICHED_FIELDS = tuple(COLUMNS.values())
 ICAO24_PATTERN = re.compile(r"[0-9a-f]{6}")
+# Descripteur ICAO : voilure (lettre), nombre de moteurs (chiffre ou C), motorisation (lettre).
+ICAO_AIRCRAFT_CLASS_PATTERN = re.compile(r"[A-Z][0-9C][A-Z]")
 BATCH_SIZE = 1000
 DOWNLOAD_TIMEOUT = (10, 60)  # connexion, lecture (secondes)
 ETAG_CACHE_KEY = "aircraft-db:etag"
@@ -71,6 +77,11 @@ def _parse_row(row: dict[str, str | None], report: ImportReport) -> AircraftMeta
         if len(value) > AircraftMetadata._meta.get_field(name).max_length:
             report.ignored_values += 1
             value = ""
+        elif name == "icao_aircraft_class" and value:
+            value = value.upper()
+            if not ICAO_AIRCRAFT_CLASS_PATTERN.fullmatch(value):
+                report.ignored_values += 1
+                value = ""
         values[name] = value
     return AircraftMetadata(icao24=icao24, **values)
 
@@ -103,7 +114,7 @@ def import_file(path: str | Path) -> ImportReport:
     with open(path, encoding="utf-8-sig", newline="") as handle:
         # Ce format OpenSky délimite les textes par des apostrophes.
         reader = csv.DictReader(handle, quotechar="'")
-        missing = {"icao24", *COLUMNS} - set(reader.fieldnames or [])
+        missing = REQUIRED_COLUMNS - set(reader.fieldnames or [])
         if missing:
             raise AircraftDatabaseError(f"Colonnes absentes : {', '.join(sorted(missing))}.")
 
