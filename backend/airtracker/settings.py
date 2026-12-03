@@ -85,6 +85,7 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "apps.system.middleware.PasswordChangeRequiredMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
@@ -157,7 +158,7 @@ REST_FRAMEWORK = {
     "DEFAULT_PERMISSION_CLASSES": [
         "rest_framework.permissions.IsAuthenticated",
     ],
-    "DEFAULT_THROTTLE_RATES": {"login": "10/hour"},
+    "DEFAULT_THROTTLE_RATES": {"login": "10/hour", "password": "10/hour"},
     # Nginx est le seul proxy : la dernière adresse de X-Forwarded-For est celle
     # qu'il a vue. Sans ce réglage, DRF prend l'en-tête entier, modifiable par le
     # client, et la limite de connexion se contourne.
@@ -203,6 +204,7 @@ COLLECTION_MARGIN_M = env_int("COLLECTION_MARGIN_M", 15_000)
 # Valeurs initiales des réglages modifiables depuis l'interface (AppSettings).
 DEFAULT_SITE_RADIUS_M = env_int("DEFAULT_RADIUS_M", 1000)
 POSITION_RETENTION_DAYS = env_int("POSITION_RETENTION_DAYS", 90)
+MAX_SITES = env_int("MAX_SITES", 2)
 UNLINKED_TRACK_RETENTION_MINUTES = env_int("UNLINKED_TRACK_RETENTION_MINUTES", 60)
 # Pas du planificateur : la collecte n'est lancée que si l'intervalle réglé est écoulé.
 COLLECTOR_TICK_SECONDS = env_int("COLLECTOR_TICK_SECONDS", 10)

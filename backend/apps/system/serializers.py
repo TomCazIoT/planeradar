@@ -23,6 +23,7 @@ class AppSettingsSerializer(serializers.ModelSerializer):
     # Vide (null) : conservation illimitée.
     position_retention_days = _bounded("position_retention_days", allow_null=True)
     unlinked_track_retention_minutes = _bounded("unlinked_track_retention_minutes")
+    max_sites = _bounded("max_sites")
     updated_by = serializers.SlugRelatedField(slug_field="username", read_only=True)
 
     class Meta:
@@ -33,10 +34,18 @@ class AppSettingsSerializer(serializers.ModelSerializer):
             "default_site_radius_m",
             "position_retention_days",
             "unlinked_track_retention_minutes",
+            "max_sites",
             "updated_at",
             "updated_by",
         )
         read_only_fields = ("updated_at", "updated_by")
+
+
+class OpenSkyCredentialsSerializer(serializers.Serializer):
+    """Saisie des identifiants OpenSky : les deux sont toujours exigés."""
+
+    client_id = serializers.CharField(max_length=255)
+    client_secret = serializers.CharField(max_length=255, write_only=True)
 
 
 class ImportedSettingsSerializer(serializers.Serializer):
@@ -45,6 +54,8 @@ class ImportedSettingsSerializer(serializers.Serializer):
     default_site_radius_m = _bounded("default_site_radius_m")
     position_retention_days = _bounded("position_retention_days", allow_null=True)
     unlinked_track_retention_minutes = _bounded("unlinked_track_retention_minutes")
+    # Absent des exports antérieurs : la limite actuelle est alors conservée.
+    max_sites = _bounded("max_sites", required=False)
 
 
 class ImportedSiteSerializer(serializers.Serializer):

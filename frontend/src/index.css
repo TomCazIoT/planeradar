@@ -425,6 +425,27 @@ button {
   text-decoration: none;
 }
 
+.account-card {
+  max-width: 480px;
+}
+
+.temporary-password {
+  font-size: 20px;
+  letter-spacing: 0.05em;
+  user-select: all;
+  overflow-wrap: anywhere;
+}
+
+.link-button {
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
 .row-link:hover {
   text-decoration: underline;
 }
@@ -759,8 +780,9 @@ button {
 
 .site-list {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-3);
+  container-type: inline-size;
 }
 
 .site-card {
@@ -812,6 +834,39 @@ button {
   gap: var(--space-2);
 }
 
+/* Assez de place : chaque site tient sur une ligne. */
+@container (min-width: 860px) {
+  .site-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 220px auto;
+    grid-template-areas:
+      "header meta actions"
+      "address meta actions";
+    column-gap: var(--space-5);
+    align-items: center;
+  }
+
+  .site-card-header {
+    grid-area: header;
+    justify-content: flex-start;
+  }
+
+  .site-address {
+    grid-area: address;
+  }
+
+  .site-meta {
+    grid-area: meta;
+    margin: 0;
+  }
+
+  .site-actions {
+    grid-area: actions;
+    flex-wrap: nowrap;
+    justify-content: flex-end;
+  }
+}
+
 /* Responsive */
 
 @media (max-width: 900px) {
@@ -822,10 +877,6 @@ button {
   .form-grid {
     grid-template-columns: minmax(0, 1fr);
     gap: 0;
-  }
-
-  .site-list {
-    grid-template-columns: minmax(0, 1fr);
   }
 
   .sidebar {

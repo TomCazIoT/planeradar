@@ -53,6 +53,9 @@ Le nom du compte est `admin`. Consulte la valeur locale de
 jamais le mot de passe d'un compte déjà créé; pour un compte oublié, utilise
 la procédure Django habituelle de réinitialisation.
 
+Le compte administrateur crée les autres comptes dans la page **Utilisateurs**.
+Chacun reçoit un mot de passe provisoire à changer à la première connexion.
+
 ## Commandes utiles
 
 ```sh

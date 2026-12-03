@@ -60,6 +60,55 @@ describe("SitesPage", () => {
     expect(screen.getByTestId("sites-map")).toBeInTheDocument();
   });
 
+  it("bloque l'ajout quand la limite de sites est atteinte", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) =>
+        String(input) === "/api/sites/options/"
+          ? jsonResponse({ default_site_radius_m: 1000, max_sites: 1, can_change_limit: false })
+          : jsonResponse(page([SITE])),
+      ),
+    );
+
+    render(<SitesPage />);
+
+    expect(await screen.findByText(/Limite de 1 site atteinte/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Ajouter un site" })).toBeDisabled();
+  });
+
+  it("liste les sites archivés et les supprime après confirmation", async () => {
+    const archived = { ...SITE, id: 7, name: "Ancien", archived_at: "2026-12-01T12:00:00+00:00" };
+    let deleted = false;
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url === "/api/sites/options/") {
+        return jsonResponse({ default_site_radius_m: 1000, max_sites: 2, can_change_limit: false });
+      }
+      if (url === "/api/sites/7/permanent/") {
+        deleted ||= init?.method === "DELETE";
+        return jsonResponse({ passages: 12, track_points: 3 });
+      }
+      return jsonResponse(page(deleted ? [SITE] : [SITE, archived]));
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const confirm = vi.fn().mockReturnValueOnce(false).mockReturnValue(true);
+    vi.stubGlobal("confirm", confirm);
+
+    const user = userEvent.setup();
+    render(<SitesPage />);
+
+    expect(await screen.findByRole("heading", { name: "Sites archivés" })).toBeInTheDocument();
+    const button = await screen.findByRole("button", { name: "Supprimer définitivement Ancien" });
+    await user.click(button);
+    expect(confirm).toHaveBeenCalledWith(expect.stringContaining("Passages effacés : 12"));
+    expect(deleted).toBe(false);
+
+    await user.click(button);
+
+    await waitFor(() => expect(screen.queryByText("Ancien")).not.toBeInTheDocument());
+    expect(deleted).toBe(true);
+  });
+
   it("affiche un état vide sans site", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(jsonResponse(page([]))));
 
@@ -86,6 +135,9 @@ describe("SitesPage", () => {
       }
       if (url === "/api/sites/" && method === "POST") {
         return jsonResponse({ ...SITE, id: 2, name: "Domicile" }, 201);
+      }
+      if (url === "/api/sites/options/") {
+        return jsonResponse({ default_site_radius_m: 1000, max_sites: 2, can_change_limit: false });
       }
       if (url.startsWith("/api/sites/")) {
         return jsonResponse(page([]));

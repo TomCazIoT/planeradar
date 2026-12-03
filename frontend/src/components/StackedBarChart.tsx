@@ -20,6 +20,8 @@ export interface ChartBar {
   total: number | null;
   /** Tranche pas encore commencée : rien n'est dessiné, ce n'est pas une absence de collecte. */
   future?: boolean;
+  /** `false` : rien à ouvrir pour cette tranche, même si le graphique est cliquable. */
+  clickable?: boolean;
   /** Précision affichée avec la valeur (ex. couverture de collecte). */
   note?: string;
 }
@@ -86,6 +88,7 @@ export default function StackedBarChart({
     bars.some((bar) => (bar.values[item.key] ?? 0) > 0),
   );
   const hasUncollected = bars.some((bar) => bar.total === null && !bar.future);
+  const opens = (bar: ChartBar) => Boolean(onBarClick) && !bar.future && bar.clickable !== false;
   const status = (bar: ChartBar) => (bar.future ? "À venir" : "Non collecté");
   const maxTotal = Math.max(0, ...bars.map((bar) => bar.total ?? 0));
   const scale = niceScale(maxTotal, 4, integer);
@@ -226,11 +229,9 @@ export default function StackedBarChart({
                     width={slotWidth}
                     height={plotHeight}
                     fill="transparent"
-                    className={
-                      onBarClick && !bar.future ? "chart-hit chart-hit--link" : "chart-hit"
-                    }
+                    className={opens(bar) ? "chart-hit chart-hit--link" : "chart-hit"}
                     onMouseEnter={() => setHovered(index)}
-                    onClick={onBarClick && !bar.future ? () => onBarClick(index) : undefined}
+                    onClick={opens(bar) ? () => onBarClick?.(index) : undefined}
                   />
                 </g>
               );
@@ -274,7 +275,7 @@ export default function StackedBarChart({
               {hoveredBar.note && !hoveredBar.future && (
                 <span className="muted">{hoveredBar.note}</span>
               )}
-              {onBarClick && clickHint && !hoveredBar.future && (
+              {clickHint && opens(hoveredBar) && (
                 <span className="chart-tooltip-hint">{clickHint}</span>
               )}
             </div>
@@ -310,9 +311,22 @@ export default function StackedBarChart({
               </tr>
             </thead>
             <tbody>
-              {bars.map((bar) => (
+              {bars.map((bar, index) => (
                 <tr key={bar.key}>
-                  <th scope="row">{bar.detailLabel}</th>
+                  <th scope="row">
+                    {opens(bar) ? (
+                      <button
+                        type="button"
+                        className="link-button"
+                        title={clickHint}
+                        onClick={() => onBarClick?.(index)}
+                      >
+                        {bar.detailLabel}
+                      </button>
+                    ) : (
+                      bar.detailLabel
+                    )}
+                  </th>
                   {visibleSeries.map((item) => (
                     <td key={item.key} className="numeric">
                       {bar.total === null ? "—" : formatNumber(bar.values[item.key] ?? 0)}

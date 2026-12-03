@@ -28,6 +28,7 @@ from django.utils import timezone
 
 from apps.collector.models import CollectionRun
 from apps.sites.models import Site
+from apps.sites.services import SiteLimitExceeded
 from apps.system.app_settings import (
     EDITABLE_FIELDS,
     get_app_settings,
@@ -129,7 +130,7 @@ def plan_import(
     if include_settings:
         current = settings_values(get_app_settings())
         for name in EDITABLE_FIELDS:
-            if current[name] != payload["settings"][name]:
+            if name in payload["settings"] and current[name] != payload["settings"][name]:
                 plan.settings_changes.append(
                     {"field": name, "current": current[name], "new": payload["settings"][name]}
                 )
@@ -152,7 +153,41 @@ def plan_import(
                 for key, site in existing.items()
                 if key not in seen and site.archived_at is None
             ]
+        _check_site_limit(payload, plan, include_settings=include_settings)
     return plan
+
+
+def _check_site_limit(payload: dict[str, Any], plan: ImportPlan, *, include_settings: bool) -> None:
+    """Refuse un import qui ajouterait des sites au-delà de la limite.
+
+    Un import qui n'augmente pas le nombre de sites reste permis, même si la
+    limite est déjà dépassée.
+    """
+    limit = get_app_settings().max_sites
+    if include_settings:
+        limit = payload["settings"].get("max_sites", limit)
+    existing = _existing_sites_by_name()
+    incoming: dict[str, dict[str, Any]] = {}
+    for data in payload["sites"]:
+        incoming.setdefault(data["name"].casefold(), data)
+    created = {name.casefold() for name in plan.sites_created}
+    updated = {name.casefold() for name in plan.sites_updated}
+
+    added = sum(1 for key in created if not incoming[key]["archived"])
+    removed = len(plan.sites_archived)
+    for key in updated:
+        was_archived = existing[key].archived_at is not None
+        if was_archived and not incoming[key]["archived"]:
+            added += 1
+        elif not was_archived and incoming[key]["archived"]:
+            removed += 1
+
+    total = Site.objects.not_archived().count() + added - removed
+    if added > removed and total > limit:
+        raise SiteLimitExceeded(
+            f"Import refusé : il porterait le nombre de sites à {total}, "
+            f"au-delà de la limite de {limit}."
+        )
 
 
 def _apply_site(site: Site, data: dict[str, Any], now: Any) -> None:
@@ -182,8 +217,8 @@ def apply_import(
     now = timezone.now()
     if include_settings:
         instance = get_app_settings()
-        for name in EDITABLE_FIELDS:
-            setattr(instance, name, payload["settings"][name])
+        for name, value in payload["settings"].items():
+            setattr(instance, name, value)
         instance.updated_by = user if user is not None and user.is_authenticated else None
         instance.save()
     if include_sites:

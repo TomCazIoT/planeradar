@@ -25,6 +25,7 @@ export interface EditableSettings {
   /** `null` : conservation illimitée. */
   position_retention_days: number | null;
   unlinked_track_retention_minutes: number;
+  max_sites: number;
 }
 
 export type SettingName = keyof EditableSettings;
@@ -40,7 +41,6 @@ export interface SettingsResponse {
   /** Valeurs initiales issues de l'environnement. */
   defaults: EditableSettings;
   bounds: Record<SettingName, SettingBounds>;
-  can_edit: boolean;
   system: {
     timezone: string;
     app_version: string;
@@ -104,6 +104,50 @@ export async function updateAppSettings(
 ): Promise<SettingsResponse> {
   return checkSettingsResponse(
     await apiRequest<SettingsResponse>("/api/system/settings/", { method: "PATCH", body: changes }),
+  );
+}
+
+/** Identifiants OpenSky ; le secret n'est jamais renvoyé par le serveur. */
+export interface OpenSkyCredentials {
+  source: "interface" | "environment" | "none";
+  configured: boolean;
+  /** Un secret est enregistré mais ne peut plus être déchiffré. */
+  unreadable: boolean;
+  /** Client ID saisi dans l'interface (vide sans saisie). */
+  client_id: string;
+  secret_set: boolean;
+  updated_at: string | null;
+  updated_by: string | null;
+}
+
+const CREDENTIALS_PATH = "/api/system/opensky-credentials/";
+
+function checkCredentials(response: OpenSkyCredentials): OpenSkyCredentials {
+  if (!response?.source) {
+    throw new ApiError("Réponse inattendue du service pour les identifiants OpenSky.");
+  }
+  return response;
+}
+
+export async function fetchOpenSkyCredentials(signal?: AbortSignal): Promise<OpenSkyCredentials> {
+  return checkCredentials(await apiGet<OpenSkyCredentials>(CREDENTIALS_PATH, signal));
+}
+
+export async function saveOpenSkyCredentials(
+  clientId: string,
+  clientSecret: string,
+): Promise<OpenSkyCredentials> {
+  return checkCredentials(
+    await apiRequest<OpenSkyCredentials>(CREDENTIALS_PATH, {
+      method: "PUT",
+      body: { client_id: clientId, client_secret: clientSecret },
+    }),
+  );
+}
+
+export async function deleteOpenSkyCredentials(): Promise<OpenSkyCredentials> {
+  return checkCredentials(
+    await apiRequest<OpenSkyCredentials>(CREDENTIALS_PATH, { method: "DELETE" }),
   );
 }
 

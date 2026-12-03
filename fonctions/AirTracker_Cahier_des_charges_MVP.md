@@ -115,6 +115,10 @@ suppression de son historique. Le comportement de suppression ou
 d'archivage devra être défini explicitement ; le choix recommandé est
 l'archivage logique afin de préserver les événements historiques.
 
+Décision : l'archivage reste le retrait normal d'un site et conserve son
+historique. Une suppression définitive, réservée aux administrateurs et
+confirmée explicitement, efface le site **et** son historique.
+
 ### 2.2 Paramètres de surveillance
 
 Paramètres globaux initiaux :
@@ -270,7 +274,9 @@ mais ne doivent pas retarder la livraison du MVP :
 -   récepteur ADS-B local RTL-SDR ;
 -   intégration d'autres fournisseurs de données ;
 -   enrichissement aéronautique avancé ;
--   gestion multi-utilisateurs et permissions complexes ;
+-   gestion multi-utilisateurs et permissions complexes (décision
+    ultérieure : deux types de compte, administrateur et utilisateur, avec
+    des données communes) ;
 -   application mobile native ;
 -   export avancé et rapports personnalisés.
 

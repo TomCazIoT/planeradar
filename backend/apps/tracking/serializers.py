@@ -206,6 +206,8 @@ class PassageFilterSerializer(serializers.Serializer):
     )
     date_from = serializers.DateField(required=False)
     date_to = serializers.DateField(required=False)
+    # Heure locale du début de passage, comme les tranches des statistiques.
+    hour = serializers.IntegerField(required=False, min_value=0, max_value=23)
     min_altitude = serializers.FloatField(required=False)
     max_altitude = serializers.FloatField(required=False)
     min_duration = serializers.IntegerField(required=False, min_value=0)

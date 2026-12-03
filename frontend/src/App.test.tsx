@@ -40,6 +40,63 @@ describe("App", () => {
 
     expect(await screen.findByRole("link", { name: "Tableau de bord" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "État du service" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Configuration" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Utilisateurs" })).not.toBeInTheDocument();
+  });
+
+  it("ouvre la configuration et les utilisateurs à l'administrateur", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        mockJsonResponse({
+          authenticated: true,
+          username: "chef",
+          is_superuser: true,
+          csrf_token: "csrf",
+        }),
+      ),
+    );
+
+    render(<App />);
+
+    expect(await screen.findByRole("link", { name: "Configuration" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Utilisateurs" })).toBeInTheDocument();
+  });
+
+  it("impose de changer un mot de passe provisoire avant tout", async () => {
+    const fetchMock = vi.fn(async (url: string) => {
+      if (url === "/api/auth/password/") return { ok: true, status: 204 } as Response;
+      return mockJsonResponse({
+        authenticated: true,
+        username: "pilote",
+        must_change_password: true,
+        csrf_token: "csrf",
+      });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const user = userEvent.setup();
+    render(<App />);
+
+    expect(
+      await screen.findByRole("heading", { name: "Choisissez votre mot de passe" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Tableau de bord" })).not.toBeInTheDocument();
+
+    await user.type(screen.getByLabelText("Mot de passe actuel"), "provisoire");
+    await user.type(screen.getByLabelText("Nouveau mot de passe"), "Nuage-Altitude-4821");
+    await user.type(screen.getByLabelText("Confirmer le nouveau mot de passe"), "autre");
+    await user.click(screen.getByRole("button", { name: "Changer le mot de passe" }));
+    expect(screen.getByText("Les deux saisies diffèrent.")).toBeInTheDocument();
+    expect(fetchMock).not.toHaveBeenCalledWith("/api/auth/password/", expect.anything());
+
+    await user.clear(screen.getByLabelText("Confirmer le nouveau mot de passe"));
+    await user.type(
+      screen.getByLabelText("Confirmer le nouveau mot de passe"),
+      "Nuage-Altitude-4821",
+    );
+    await user.click(screen.getByRole("button", { name: "Changer le mot de passe" }));
+
+    expect(await screen.findByRole("link", { name: "Tableau de bord" })).toBeInTheDocument();
   });
 });
 

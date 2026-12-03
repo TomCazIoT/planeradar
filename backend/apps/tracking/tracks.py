@@ -36,6 +36,7 @@ from django.db.models import Max, Prefetch
 from apps.opensky.types import AircraftState
 from apps.sites.models import Site
 from apps.system.app_settings import get_app_settings
+from apps.tracking.aircraft_metadata import infer_classes
 from apps.tracking.engine import haversine_distance_m
 from apps.tracking.models import Aircraft, Passage, Position, TrackPoint
 from apps.tracking.statistics import categories_payload, classify_aircraft
@@ -209,6 +210,12 @@ def build_site_tracks(query: TrackQuery, *, limit: int = MAX_TRACKS) -> dict[str
         .order_by("started_at")
     )
     total = passages.count()
+    selected = list(passages[:limit])
+    inferred = infer_classes(
+        passage.aircraft.aircraft_type
+        for passage in selected
+        if not passage.aircraft.icao_aircraft_class
+    )
     site = query.site
     return {
         "site": {
@@ -227,13 +234,16 @@ def build_site_tracks(query: TrackQuery, *, limit: int = MAX_TRACKS) -> dict[str
                 "passage_id": passage.id,
                 "icao24": passage.aircraft.icao24,
                 "callsign": passage.aircraft.callsign,
-                "category": classify_aircraft(passage.aircraft.icao_aircraft_class).value,
+                "category": classify_aircraft(
+                    passage.aircraft.icao_aircraft_class
+                    or inferred.get(passage.aircraft.aircraft_type)
+                ).value,
                 "status": passage.status,
                 "started_at": passage.started_at.isoformat(),
                 "ended_at": passage.ended_at.isoformat() if passage.ended_at else None,
                 "points": _merge_points(passage),
             }
-            for passage in passages[:limit]
+            for passage in selected
         ],
     }
 

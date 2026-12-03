@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
 
 import type {
   ProfilePeriod,
@@ -109,6 +110,7 @@ function TimelineChart({
   title,
   now,
   onOpen,
+  onOpenJournal,
 }: {
   data: TimelineStatistics;
   view: CalendarView;
@@ -116,6 +118,8 @@ function TimelineChart({
   /** Instant de référence (ms) : les tranches postérieures sont « à venir ». */
   now: number;
   onOpen: (day: string) => void;
+  /** Vue jour : ouvre le journal sur l'heure cliquée. */
+  onOpenJournal: (day: string, hour: number) => void;
 }) {
   const collectedHours = data.buckets.reduce((sum, bucket) => sum + bucket.collected_hours, 0);
   const total = data.buckets.reduce((sum, bucket) => sum + bucket.total, 0);
@@ -135,6 +139,7 @@ function TimelineChart({
       values: bucket.counts,
       total: future || uncollected ? null : bucket.total,
       future,
+      clickable: drillDown !== null || bucket.total > 0,
       note: hoursLabel(bucket.collected_hours),
     };
   });
@@ -142,7 +147,8 @@ function TimelineChart({
   return (
     <>
       <p className="muted chart-caption">
-        {plural(total, "passage")} · {hoursLabel(collectedHours)} sur la période.
+        {plural(total, "passage")} · {hoursLabel(collectedHours)} sur la période. Catégorie déduite
+        du code type quand la base OpenSky ne donne pas la classe.
       </p>
       <StackedBarChart
         title={title}
@@ -151,9 +157,18 @@ function TimelineChart({
         valueLabel="Passages"
         bucketLabel={BUCKET_HEADERS[view]}
         integer
-        onBarClick={drillDown ? (index) => onOpen(bucketDay(data.buckets[index].start)) : undefined}
+        onBarClick={(index) => {
+          const { start } = data.buckets[index];
+          if (drillDown) onOpen(bucketDay(start));
+          // Début de tranche en heure locale : « AAAA-MM-JJTHH:… ».
+          else onOpenJournal(bucketDay(start), Number(start.slice(11, 13)));
+        }}
         clickHint={
-          drillDown === "month" ? "Cliquer pour voir le mois" : "Cliquer pour voir le jour"
+          drillDown === null
+            ? "Cliquer pour voir le journal"
+            : drillDown === "month"
+              ? "Cliquer pour voir le mois"
+              : "Cliquer pour voir le jour"
         }
       />
     </>
@@ -200,16 +215,31 @@ function ProfileChart({ data }: { data: ProfileStatistics }) {
   );
 }
 
+/** Période mémorisée dans l'URL, pour la retrouver au retour du journal. */
+function periodFromUrl(params: URLSearchParams) {
+  const view = VIEWS.find((item) => item.value === params.get("vue"))?.value;
+  const day = params.get("jour");
+  const site = Number(params.get("site"));
+  return {
+    view,
+    day: day && /^\d{4}-\d{2}-\d{2}$/.test(day) && !Number.isNaN(Date.parse(day)) ? day : null,
+    siteId: Number.isInteger(site) && site > 0 ? site : null,
+  };
+}
+
 export default function StatisticsPage() {
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const [initial] = useState(() => periodFromUrl(searchParams));
   const { state: sitesState } = useSites();
   const sites = sitesState.status === "ready" ? sitesState.sites : [];
 
   // Instant figé au chargement de la page, comme le jour courant.
   const [now] = useState(() => Date.now());
   const [today] = useState(() => todayIso(new Date(now)));
-  const [siteId, setSiteId] = useState<number | null>(null);
-  const [view, setView] = useState<CalendarView>("month");
-  const [anchor, setAnchor] = useState(today);
+  const [siteId, setSiteId] = useState<number | null>(initial.siteId);
+  const [view, setView] = useState<CalendarView>(initial.view ?? "month");
+  const [anchor, setAnchor] = useState(initial.day ?? today);
   const [profilePeriod, setProfilePeriod] = useState<ProfilePeriod>("week");
   const [profileRange, setProfileRange] = useState<ProfileRange>("all");
 
@@ -231,6 +261,22 @@ export default function StatisticsPage() {
   function openPeriod(nextView: CalendarView, day: string) {
     setView(nextView);
     setAnchor(periodStart(nextView, day));
+  }
+
+  function openJournal(day: string, hour: number) {
+    const site: Record<string, string> = siteId === null ? {} : { site: String(siteId) };
+    // L'entrée courante de l'historique retient la période : « Précédent » y revient.
+    navigate(
+      { search: `?${new URLSearchParams({ vue: view, jour: day, ...site })}` },
+      { replace: true },
+    );
+    const filters = new URLSearchParams({
+      date_from: day,
+      date_to: day,
+      hour: String(hour),
+      ...site,
+    });
+    navigate(`/passages?${filters}`);
   }
 
   return (
@@ -283,6 +329,7 @@ export default function StatisticsPage() {
               view={view}
               now={now}
               title={`Nombre de passages, ${currentLabel}`}
+              onOpenJournal={openJournal}
               onOpen={(day) => {
                 const nextView = DRILL_DOWN[view];
                 if (nextView) openPeriod(nextView, day);

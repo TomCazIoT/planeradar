@@ -46,8 +46,13 @@ const GROUPS: { title: string; fields: FieldDefinition[] }[] = [
     ],
   },
   {
-    title: "Valeurs par défaut",
+    title: "Sites",
     fields: [
+      {
+        name: "max_sites",
+        label: "Nombre maximal de sites",
+        help: "Chaque zone interrogée consomme du quota OpenSky à chaque collecte : à ajuster avec l'intervalle. Les sites non archivés comptent, actifs ou non ; baisser la limite n'en supprime aucun.",
+      },
       {
         name: "default_site_radius_m",
         label: "Rayon des nouveaux sites",
@@ -79,14 +84,13 @@ interface SettingsFormProps {
   onSaved: (data: SettingsResponse) => void;
 }
 
-/** Formulaire des réglages modifiables ; en lecture seule sans droits d'administration. */
+/** Formulaire des réglages modifiables. */
 export default function SettingsForm({ data, zones, onSaved }: SettingsFormProps) {
   const [values, setValues] = useState<FormValues>(() => toFormValues(data.settings));
   const [keepForever, setKeepForever] = useState(data.settings.position_retention_days === null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [message, setMessage] = useState<{ tone: "success" | "error"; text: string } | null>(null);
   const [saving, setSaving] = useState(false);
-  const readOnly = !data.can_edit;
 
   function parse(): Partial<EditableSettings> | null {
     const next: Record<string, number | null> = {};
@@ -172,14 +176,9 @@ export default function SettingsForm({ data, zones, onSaved }: SettingsFormProps
           </span>
         )}
       </div>
-      {readOnly && (
-        <p className="field-help settings-readonly">
-          Lecture seule : seuls les administrateurs peuvent modifier la configuration.
-        </p>
-      )}
 
       {GROUPS.map((group) => (
-        <fieldset key={group.title} className="settings-group" disabled={readOnly || saving}>
+        <fieldset key={group.title} className="settings-group" disabled={saving}>
           <legend>{group.title}</legend>
           {group.fields.map((field) => {
             const bounds = data.bounds[field.name];
@@ -249,13 +248,11 @@ export default function SettingsForm({ data, zones, onSaved }: SettingsFormProps
           {message.text}
         </div>
       )}
-      {!readOnly && (
-        <div className="form-actions">
-          <button type="submit" className="button button--primary" disabled={saving}>
-            {saving ? "Enregistrement..." : "Enregistrer les réglages"}
-          </button>
-        </div>
-      )}
+      <div className="form-actions">
+        <button type="submit" className="button button--primary" disabled={saving}>
+          {saving ? "Enregistrement..." : "Enregistrer les réglages"}
+        </button>
+      </div>
     </form>
   );
 }

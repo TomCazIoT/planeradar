@@ -172,6 +172,7 @@ class AircraftMetadata(models.Model):
     class Meta:
         verbose_name = "métadonnée aéronef"
         verbose_name_plural = "métadonnées aéronefs"
+        indexes = [models.Index(fields=["aircraft_type"], name="aircraftmeta_type_idx")]
 
     def __str__(self) -> str:
         return f"{self.icao24} {self.model}".strip()

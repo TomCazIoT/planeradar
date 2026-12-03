@@ -42,6 +42,18 @@ dernier audit.
   utilisateur non privilégié ; l'image de production ne contient pas les
   outils de développement (image `test` séparée).
 
+## Comptes et droits
+
+Deux types de compte : **administrateur** (superutilisateur) et **utilisateur**.
+La configuration et la gestion des comptes sont réservées aux administrateurs.
+Un utilisateur a tous les droits sur les sites, communs à tous, **y compris la
+suppression définitive** avec leur historique.
+
+Un compte créé ou réinitialisé reçoit un mot de passe provisoire généré,
+affiché une seule fois ; le serveur bloque l'API jusqu'à son remplacement. Ce
+mot de passe n'expire pas tant qu'il n'est pas changé. Sans TLS, les mots de
+passe circulent en clair sur le réseau local.
+
 ## Secrets
 
 - Tous les secrets sont dans `.env` (jamais commité, ignoré par git) :
@@ -49,6 +61,12 @@ dernier audit.
   `OPENSKY_CLIENT_ID`/`OPENSKY_CLIENT_SECRET`.
 - `make env` les génère avec `openssl rand`. Restreindre les droits du
   fichier : `chmod 600 .env`.
+- Les identifiants OpenSky peuvent aussi être saisis par un administrateur dans
+  la page Configuration : le secret est chiffré en base (Fernet, clé dérivée de
+  `DJANGO_SECRET_KEY`) et jamais renvoyé par l'API. Ce chiffrement protège les
+  sauvegardes de la base, pas un accès à la machine qui détient `.env`. Sans
+  proxy TLS, le secret circule en clair sur le réseau local au moment de la
+  saisie.
 - L'API n'expose aucun secret : `/api/system/opensky/` et la page
   Configuration indiquent seulement si OpenSky est configuré.
 - Le jeton OAuth2 OpenSky n'est conservé qu'en mémoire du processus.
@@ -120,8 +138,6 @@ conteneur, sans les ramener dans le dépôt.
 - Système de fichiers des conteneurs en lecture seule (`read_only`).
 - Avec un futur proxy TLS : HSTS, cookies `Secure`, et limite Nginx basée sur
   l'adresse transmise par ce proxy.
-- Revoir les droits si plusieurs comptes non administrateurs sont créés : ils
-  peuvent aujourd'hui modifier et archiver les sites.
 
 Avertissements de `check --deploy` non retenus : HSTS, redirection HTTPS et
 cookies `Secure` dépendent d'un déploiement TLS, absent en réseau local (voir

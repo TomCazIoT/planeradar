@@ -31,6 +31,7 @@ from apps.opensky.types import (
     StatesResponse,
     normalize_states_payload,
 )
+from apps.system.opensky_credentials import resolve_credentials
 
 DEFAULT_TIMEOUT = 10
 TOKEN_REFRESH_MARGIN_SECONDS = 30
@@ -107,8 +108,8 @@ class OpenSkyClient:
     def _require_configured(self) -> None:
         if not self.is_configured():
             raise OpenSkyConfigurationError(
-                "Les identifiants OpenSky (OPENSKY_CLIENT_ID et "
-                "OPENSKY_CLIENT_SECRET) ne sont pas configurés."
+                "Les identifiants OpenSky ne sont pas configurés (page "
+                "Configuration, ou OPENSKY_CLIENT_ID et OPENSKY_CLIENT_SECRET)."
             )
 
     def _now(self) -> datetime:
@@ -343,9 +344,18 @@ _client: OpenSkyClient | None = None
 
 
 def get_opensky_client() -> OpenSkyClient:
-    """Renvoie le client OpenSky partagé (créé à la demande)."""
+    """Renvoie le client OpenSky partagé (créé à la demande).
+
+    Les identifiants sont relus à chaque appel : chaque processus (API,
+    collecteur) prend en compte une saisie sans redémarrage. Le client n'est
+    recréé, et son jeton oublié, que s'ils ont changé.
+    """
     global _client
-    if _client is None:
+    credentials = resolve_credentials()
+    if _client is None or (_client.client_id, _client.client_secret) != (
+        credentials.client_id,
+        credentials.client_secret,
+    ):
         _client = OpenSkyClient(
             base_url=getattr(settings, "OPENSKY_BASE_URL", "https://opensky-network.org/api"),
             token_url=getattr(
@@ -353,8 +363,8 @@ def get_opensky_client() -> OpenSkyClient:
                 "OPENSKY_TOKEN_URL",
                 "https://auth.opensky-network.org/auth/realms/opensky-network/protocol/openid-connect/token",
             ),
-            client_id=getattr(settings, "OPENSKY_CLIENT_ID", ""),
-            client_secret=getattr(settings, "OPENSKY_CLIENT_SECRET", ""),
+            client_id=credentials.client_id,
+            client_secret=credentials.client_secret,
             timeout=getattr(settings, "OPENSKY_TIMEOUT", DEFAULT_TIMEOUT),
             max_retries=getattr(settings, "OPENSKY_MAX_RETRIES", 3),
         )

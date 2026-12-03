@@ -121,3 +121,25 @@ describe("Journal des passages (liste)", () => {
     await waitFor(() => expect(screen.queryByRole("alert")).not.toBeInTheDocument());
   });
 });
+
+describe("PassagesPage, filtres portés par l'URL", () => {
+  it("reprend le jour, l'heure et le site, et ignore les valeurs invalides", async () => {
+    const fetchMock = stubApi();
+
+    render(
+      <MemoryRouter
+        initialEntries={["/passages?date_from=2026-12-02&date_to=nimporte&hour=0&site=1"]}
+      >
+        <PassagesPage />
+      </MemoryRouter>,
+    );
+
+    await waitFor(() => expect(passageUrls(fetchMock).length).toBeGreaterThan(0));
+    const url = passageUrls(fetchMock)[0];
+    expect(url).toContain("date_from=2026-12-02");
+    expect(url).toContain("hour=0");
+    expect(url).toContain("site=1");
+    expect(url).not.toContain("date_to");
+    expect(screen.getByLabelText("Heure de début")).toHaveValue("0");
+  });
+});

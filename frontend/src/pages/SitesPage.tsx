@@ -1,9 +1,15 @@
 import { Plus } from "lucide-react";
 import { useState } from "react";
 
-import { archiveSite, updateSite, type Site } from "../api/sites";
+import {
+  archiveSite,
+  deleteSite,
+  fetchSiteHistory,
+  fetchSiteOptions,
+  updateSite,
+  type Site,
+} from "../api/sites";
 import SiteForm from "../components/SiteForm";
-import { fetchAppSettings } from "../api/system";
 import { useAbortableRequest } from "../hooks/useAbortableRequest";
 import SitesMap from "../components/SitesMap";
 import StatusBadge from "../components/StatusBadge";
@@ -20,18 +26,22 @@ function formatCoordinates(site: Site): string {
 }
 
 export default function SitesPage() {
-  const { state, reload } = useSites();
+  const { state, reload } = useSites({ includeArchived: true });
   const [editor, setEditor] = useState<{ site: Site | null } | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<number | null>(null);
   // Rayon proposé aux nouveaux sites ; sans réponse, le formulaire garde 1 000 m.
-  const settingsRequest = useAbortableRequest((signal) => fetchAppSettings(signal), "settings");
-  const defaultRadius =
-    settingsRequest.status === "ready"
-      ? settingsRequest.data.settings.default_site_radius_m
-      : undefined;
+  const optionsRequest = useAbortableRequest((signal) => fetchSiteOptions(signal), "options");
+  const options = optionsRequest.status === "ready" ? optionsRequest.data : undefined;
+  const defaultRadius = options?.default_site_radius_m;
 
-  const sites = state.status === "ready" ? state.sites : [];
+  const allSites = state.status === "ready" ? state.sites : [];
+  const sites = allSites.filter((site) => site.archived_at === null);
+  const archivedSites = allSites.filter((site) => site.archived_at !== null);
+  // Sans réponse des réglages, le serveur reste seul juge de la limite.
+  const maxSites = options?.max_sites;
+  const limitReached =
+    maxSites !== undefined && state.status === "ready" && sites.length >= maxSites;
 
   const handleToggleActive = async (site: Site) => {
     setBusyId(site.id);
@@ -69,6 +79,43 @@ export default function SitesPage() {
     }
   };
 
+  const handleDelete = async (site: Site) => {
+    setBusyId(site.id);
+    setActionError(null);
+    try {
+      const history = await fetchSiteHistory(site.id);
+      const confirmed = window.confirm(
+        `Supprimer définitivement « ${site.name} » ?\n\n` +
+          `Passages effacés : ${history.passages}. Points de trajectoire effacés : ` +
+          `${history.track_points}.\n\nCette action est irréversible.`,
+      );
+      if (!confirmed) {
+        return;
+      }
+      await deleteSite(site.id);
+      if (editor?.site?.id === site.id) {
+        setEditor(null);
+      }
+      reload();
+    } catch (error) {
+      setActionError(error instanceof Error ? error.message : "La suppression du site a échoué.");
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const deleteButton = (site: Site) => (
+    <button
+      type="button"
+      className="button button--danger"
+      onClick={() => void handleDelete(site)}
+      disabled={busyId === site.id}
+      aria-label={`Supprimer définitivement ${site.name}`}
+    >
+      Supprimer
+    </button>
+  );
+
   return (
     <>
       <header className="page-header">
@@ -82,12 +129,22 @@ export default function SitesPage() {
           type="button"
           className="button button--primary"
           onClick={() => setEditor({ site: null })}
-          disabled={editor !== null}
+          disabled={editor !== null || limitReached}
+          aria-describedby={limitReached ? "site-limit" : undefined}
         >
           <Plus size={16} aria-hidden="true" />
           Ajouter un site
         </button>
       </header>
+
+      {limitReached && (
+        <p id="site-limit" className="muted" role="status">
+          Limite de {maxSites} site{maxSites > 1 ? "s" : ""} atteinte. Archivez un site, ou{" "}
+          {options?.can_change_limit
+            ? "augmentez la limite dans la Configuration."
+            : "demandez à un administrateur d'augmenter la limite."}
+        </p>
+      )}
 
       {editor && (
         <SiteForm
@@ -192,18 +249,55 @@ export default function SitesPage() {
                   </button>
                   <button
                     type="button"
-                    className="button button--danger"
+                    className="button button--secondary"
                     onClick={() => void handleArchive(site)}
                     disabled={busyId === site.id}
                   >
                     Archiver
                   </button>
+                  {deleteButton(site)}
                 </div>
               </li>
             ))}
           </ul>
         )}
       </section>
+
+      {archivedSites.length > 0 && (
+        <section className="card" aria-labelledby="sites-archived-title">
+          <div className="card-header">
+            <h2 id="sites-archived-title">Sites archivés</h2>
+            <span className="muted">
+              {archivedSites.length} site{archivedSites.length > 1 ? "s" : ""}
+            </span>
+          </div>
+          <p className="card-meta">
+            Ils ne sont plus surveillés ; leur historique reste consultable.
+          </p>
+          <ul className="site-list">
+            {archivedSites.map((site) => (
+              <li key={site.id} className="site-card">
+                <div className="site-card-header">
+                  <h3>{site.name}</h3>
+                  <StatusBadge tone="neutral">Archivé</StatusBadge>
+                </div>
+                <p className="site-address">{site.address}</p>
+                <dl className="site-meta">
+                  <div>
+                    <dt>Rayon</dt>
+                    <dd>{formatRadius(site.radius_m)}</dd>
+                  </div>
+                  <div>
+                    <dt>Archivé le</dt>
+                    <dd>{new Date(site.archived_at as string).toLocaleDateString("fr-FR")}</dd>
+                  </div>
+                </dl>
+                <div className="site-actions">{deleteButton(site)}</div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </>
   );
 }

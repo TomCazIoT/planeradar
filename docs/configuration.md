@@ -45,6 +45,13 @@ expirent après 30 minutes ; un HTTP 401 provoque un renouvellement puis une
 nouvelle tentative. Les quotas sont lus dans l'en-tête
 `X-Rate-Limit-Remaining` ; un HTTP 429 expose `X-Rate-Limit-Retry-After-Seconds`.
 
+Un administrateur peut aussi saisir le client ID et le client secret dans la page
+Configuration. Cette saisie **prime** sur les deux variables et s'applique sans
+redémarrage ; la supprimer fait revenir à `.env`. Le secret est chiffré en base
+avec une clé dérivée de `DJANGO_SECRET_KEY` : si celle-ci change, il faut le
+saisir de nouveau (sans quoi OpenSky reste non configuré). La saisie n'est ni
+exportée ni effacée par la réinitialisation.
+
 Sans identifiants, le client est marqué non configuré et aucune requête n'est
 émise. Le diagnostic est disponible via `GET /api/system/opensky/`.
 
@@ -63,6 +70,7 @@ réinitialisation, qui y revient.
 | `DEFAULT_RADIUS_M` | `1000` | 1 à 50 000 m | Rayon proposé aux nouveaux sites. |
 | `POSITION_RETENTION_DAYS` | `90` | 1 à 3650 jours | Positions et trajectoires des passages terminés depuis plus longtemps : supprimées chaque nuit (3 h 30). Les passages sont conservés. « Conserver indéfiniment » dans l'interface désactive la purge. |
 | `UNLINKED_TRACK_RETENTION_MINUTES` | `60` | 5 à 1440 min | Conservation des points de trajectoire jamais rattachés à un passage. |
+| `MAX_SITES` | `2` | 1 à 500 | Nombre maximal de sites non archivés (actifs ou non), pour contenir la consommation du quota OpenSky. La baisser ne supprime aucun site. |
 | `COLLECTOR_TICK_SECONDS` | `10` | — | Pas du planificateur : toutes les N secondes, la tâche de collecte vérifie si l'intervalle réglé est écoulé. Fixé au démarrage. |
 
 Restent fixés par le code : tolérance de sortie (100 m) et délai avant

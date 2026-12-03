@@ -63,6 +63,8 @@ class PassageViewSet(viewsets.ReadOnlyModelViewSet):
             queryset = queryset.filter(started_at__date__gte=params["date_from"])
         if "date_to" in params:
             queryset = queryset.filter(started_at__date__lte=params["date_to"])
+        if "hour" in params:
+            queryset = queryset.filter(started_at__hour=params["hour"])
         if "min_altitude" in params:
             queryset = queryset.filter(max_altitude_m__gte=params["min_altitude"])
         if "max_altitude" in params:
