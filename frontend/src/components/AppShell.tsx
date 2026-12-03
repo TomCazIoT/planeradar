@@ -21,8 +21,8 @@ interface NavItem {
 
 const NAV_ITEMS: NavItem[] = [
   { to: "/", label: "Tableau de bord", icon: LayoutDashboard },
-  { to: "/passages", label: "Journal des passages", icon: BookOpen },
   { to: "/statistiques", label: "Statistiques", icon: ChartColumnStacked },
+  { to: "/passages", label: "Journal des passages", icon: BookOpen },
   { to: "/sites", label: "Sites", icon: MapPin },
   { to: "/etat-du-service", label: "État du service", icon: Activity },
   { to: "/utilisateurs", label: "Utilisateurs", icon: Users, adminOnly: true },
