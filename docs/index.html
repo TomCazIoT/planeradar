@@ -61,12 +61,12 @@
       <section class="hero" aria-labelledby="hero-title">
         <div class="container hero-inner">
           <div class="hero-text">
-            <p class="eyebrow">Application libre et auto-hébergée</p>
+            <p class="eyebrow">Application libre et auto-hébergée · version 1.0.0</p>
             <h1 id="hero-title">Les avions qui passent près de chez vous, enfin racontés.</h1>
             <p class="lead">
               AirTracker surveille le ciel autour des lieux qui comptent pour vous, détecte chaque
               passage d'avion et le garde en mémoire : heure, altitude, trajectoire, type
-              d'appareil. Le tout sur votre propre serveur, un Raspberry Pi suffit.
+              d'appareil. Le tout sur votre propre serveur.
             </p>
             <div class="hero-actions">
               <a class="button button--primary" href="#demarrer">Installer en une commande</a>
@@ -163,22 +163,29 @@
             <li class="card">
               <h3>Journal et carte des trajectoires</h3>
               <p>
-                Un journal filtrable et une carte des trajectoires par jour, semaine, mois ou année,
-                colorée par catégorie d'appareil pour voir les couloirs habituels.
+                Un journal filtrable, une fiche par avion et une carte des trajectoires par jour,
+                semaine, mois ou année, colorée par catégorie d'appareil.
               </p>
             </li>
             <li class="card">
               <h3>Statistiques honnêtes</h3>
               <p>
-                Passages par heure, jour ou mois, et profils moyens (journée, semaine, année type)
-                calculés sur les seules périodes réellement collectées.
+                Passages par heure, jour ou mois, calendrier annuel, profils moyens et carte de
+                chaleur jour × heure, calculés sur les périodes réellement collectées.
               </p>
             </li>
             <li class="card">
               <h3>Configuration sans redémarrage</h3>
               <p>
-                Intervalle de collecte, rétention, rayon par défaut, export et import de la
-                configuration, réinitialisation par catégorie.
+                Identifiants OpenSky, intervalle de collecte, rétention, rayon par défaut, export et
+                import de la configuration, réinitialisation par catégorie.
+              </p>
+            </li>
+            <li class="card">
+              <h3>Comptes utilisateurs</h3>
+              <p>
+                L'administrateur crée les comptes. Chacun choisit son mot de passe à la première
+                connexion ; la configuration reste réservée à l'administrateur.
               </p>
             </li>
           </ul>
@@ -295,7 +302,7 @@
               <li>Celery + Redis</li>
               <li>PostgreSQL + PostGIS</li>
               <li>Nginx</li>
-              <li>Docker Compose (amd64, arm64)</li>
+              <li>Docker Compose</li>
             </ul>
           </div>
         </div>
@@ -306,8 +313,9 @@
           <div>
             <h2 id="start-title">Démarrer</h2>
             <p>
-              Prérequis : Docker Engine 24 ou plus récent et le plugin Docker Compose v2. Pour un
-              Raspberry Pi : modèle 4 ou 5, système 64 bits, 4 Go de RAM recommandés.
+              Prérequis : Docker Engine 24 ou plus récent et le plugin Docker Compose v2. Raspberry
+              Pi (modèle 4 ou 5, système 64 bits, 4 Go de RAM recommandés) : prévu, mais pas encore
+              validé sur matériel réel.
             </p>
             <p>
               La première commande génère un fichier <code>.env</code> avec des secrets aléatoires,
@@ -315,9 +323,8 @@
               <code>admin</code> est enregistré dans <code>.env</code>.
             </p>
             <p>
-              Pour collecter des données, renseignez vos identifiants OpenSky
-              (<code>OPENSKY_CLIENT_ID</code>, <code>OPENSKY_CLIENT_SECRET</code>) dans
-              <code>.env</code>, puis relancez.
+              Pour collecter des données, saisissez vos identifiants OpenSky dans la page
+              Configuration.
             </p>
           </div>
           <div class="terminal" role="group" aria-label="Commandes d'installation">

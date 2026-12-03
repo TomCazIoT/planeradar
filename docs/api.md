@@ -269,7 +269,7 @@ Export (`GET /api/system/export/`, en-tête `Content-Disposition: attachment`) :
   "format": "airtracker-config",
   "version": 1,
   "exported_at": "2026-12-02T10:00:00+00:00",
-  "app_version": "0.1.0",
+  "app_version": "1.0.0",
   "settings": { "collection_interval_s": 60, "…": "…" },
   "sites": [
     {

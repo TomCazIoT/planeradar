@@ -26,7 +26,7 @@ function settingsResponse(overrides: Partial<typeof SETTINGS> = {}) {
     },
     system: {
       timezone: "Europe/Paris",
-      app_version: "0.1.0",
+      app_version: "1.0.0",
       opensky_configured: true,
       aircraft_db_url: "https://example.test/aircraft.csv",
       collector_tick_s: 10,

@@ -6,24 +6,9 @@ Toutes les évolutions notables d'AirTracker sont décrites ici. Le format suit
 
 ## [Non publié]
 
-### Corrections
-
-- **Indicatif des passages** : il est enregistré sur chaque passage. Les passages
-  affichaient jusque-là le dernier indicatif reçu de l'avion, qui change d'un vol
-  à l'autre. Les passages antérieurs n'ont pas d'indicatif, faute de pouvoir le
-  reconstituer : leur code ICAO24 est affiché à la place. Migration
-  `tracking.0008`.
+## [1.0.0] - 2026-12-03
 
 ### Ajouts
-
-- **Statistiques** : calendrier annuel des passages (un clic ouvre le jour) et
-  carte de chaleur jour de semaine × heure. Les créneaux non collectés sont
-  distingués des créneaux sans passage.
-
-- **Fiche aéronef** : caractéristiques et passages d'un avion, accessible depuis
-  le tableau de bord, le journal et la fiche d'un passage.
-
-- **Sites** : désarchivage d'un site, dans la limite du nombre de sites.
 
 - **Utilisateurs** : comptes utilisateurs gérés par l'administrateur (création,
   réinitialisation, désactivation, suppression), mot de passe provisoire à
@@ -31,15 +16,20 @@ Toutes les évolutions notables d'AirTracker sont décrites ici. Le format suit
   ont accès à tout sauf à la configuration et à la gestion des comptes, y compris
   la suppression définitive d'un site. La lecture des réglages devient réservée
   aux administrateurs. Migration `system.0005`.
-
 - **Configuration** : saisie du client ID et du client secret OpenSky par un
   administrateur, sans redémarrage. Secret chiffré en base (nouvelle dépendance
   `cryptography`), prioritaire sur `.env`. Migration `system.0003`.
 - **Sites** : nombre maximal de sites non archivés, 2 par défaut, réglable dans
   la Configuration. Les sites existants au-delà sont conservés. Migration
   `system.0004`.
-- **Sites** : liste des sites archivés et suppression définitive d'un site avec
-  son historique, réservée aux administrateurs, après confirmation.
+- **Sites** : liste des sites archivés, désarchivage dans la limite du nombre de
+  sites, et suppression définitive d'un site avec son historique après
+  confirmation.
+- **Fiche aéronef** : caractéristiques et passages d'un avion, accessible depuis
+  le tableau de bord, le journal et la fiche d'un passage.
+- **Statistiques** : calendrier annuel des passages (un clic ouvre le jour) et
+  carte de chaleur jour de semaine × heure. Les créneaux non collectés sont
+  distingués des créneaux sans passage.
 
 ### Améliorations
 
@@ -49,6 +39,33 @@ Toutes les évolutions notables d'AirTracker sont décrites ici. Le format suit
   classe OACI, la classe est déduite des appareils du même type (concordance de
   95 % au moins). La donnée importée n'est pas modifiée. Migration
   `tracking.0007`.
+- **Dépendances** du frontend : mises à jour mineures (`lucide-react`, `eslint`,
+  `eslint-plugin-react-refresh`, `@types/react`).
+
+### Corrections
+
+- **Indicatif des passages** : il est enregistré sur chaque passage. Les passages
+  affichaient jusque-là le dernier indicatif reçu de l'avion, qui change d'un vol
+  à l'autre. Les passages antérieurs n'ont pas d'indicatif, faute de pouvoir le
+  reconstituer : leur code ICAO24 est affiché à la place. Migration
+  `tracking.0008`.
+
+### Mise à niveau depuis 0.1.0
+
+Sauvegarder la base ([docs/exploitation.md](docs/exploitation.md)), mettre le
+code à jour puis lancer `docker compose up -d --build`. Les migrations
+s'appliquent au démarrage du backend. Ne pas changer `DJANGO_SECRET_KEY` : le
+secret OpenSky saisi dans l'interface deviendrait illisible.
+
+### Limites connues
+
+- Compatibilité Raspberry Pi (ARM64) : pas encore validée sur matériel réel.
+- Pas de TLS intégré : sans proxy TLS, mots de passe et secrets circulent en
+  clair sur le réseau local.
+- Sauvegarde non automatisée, alors que tout compte connecté peut supprimer
+  définitivement un site et son historique.
+- Une position par collecte (60 s par défaut) : trajectoires en lignes
+  brisées, heures d'entrée et de sortie souvent estimées.
 
 ## [0.1.0] - Première publication
 
@@ -103,4 +120,5 @@ Première version publique du MVP.
   brisées, heures d'entrée et de sortie souvent estimées.
 - Pas de TLS intégré : prévu pour un réseau local, ou derrière un proxy TLS.
 
+[1.0.0]: https://github.com/TomCazIoT/planeradar/releases/tag/v1.0.0
 [0.1.0]: https://github.com/TomCazIoT/planeradar/releases/tag/v0.1.0
