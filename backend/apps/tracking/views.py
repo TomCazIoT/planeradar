@@ -25,6 +25,7 @@ from apps.tracking.serializers import (
     PassageSerializer,
     PositionSerializer,
     ProfileQuerySerializer,
+    StatisticsQuerySerializer,
     TimelineQuerySerializer,
     TracksQuerySerializer,
 )
@@ -198,6 +199,15 @@ class ProfileStatisticsView(APIView):
         serializer.is_valid(raise_exception=True)
         period = statistics.ProfilePeriod(serializer.validated_data["period"])
         return Response(statistics.build_profile(serializer.to_query(), period))
+
+
+class HeatmapStatisticsView(APIView):
+    """Passages moyens par jour de semaine et heure de la journée."""
+
+    def get(self, request: Request) -> Response:
+        serializer = StatisticsQuerySerializer(data=request.query_params)
+        serializer.is_valid(raise_exception=True)
+        return Response(statistics.build_heatmap(serializer.to_query()))
 
 
 class SiteTracksView(APIView):

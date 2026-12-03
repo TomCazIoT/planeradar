@@ -40,6 +40,7 @@ Préfixe : `/api/`. Les réponses sont en JSON. Les listes sont paginées
 | `GET` | `/api/sites/{id}/tracks/` | Trajectoires des passages d'un site sur une période (366 jours au plus). |
 | `GET` | `/api/statistics/timeline/` | Passages par tranche (heure, jour, semaine, mois) et par catégorie d'aéronef. |
 | `GET` | `/api/statistics/profile/` | Nombre moyen de passages par heure, jour de la semaine ou mois. |
+| `GET` | `/api/statistics/heatmap/` | Nombre moyen de passages par heure, pour chaque jour de semaine et heure. |
 
 Toutes les routes API, sauf `/api/health/` et les routes de session, CSRF et
 connexion, exigent une session authentifiée. La connexion utilise les comptes
@@ -430,6 +431,26 @@ GET /api/statistics/profile/?period=week&date_from=2026-11-01&date_to=2026-11-30
       "average": 8.0,
       "averages": { "jet": 8.0 }
     }
+  ]
+}
+```
+
+```http
+GET /api/statistics/heatmap/?date_from=2026-11-01&date_to=2026-11-30
+```
+
+Mêmes paramètres que les profils, sans `period`. La réponse contient toujours
+168 créneaux (jour de semaine 1 = lundi, heure locale 0 à 23). `average` =
+passages ÷ heures collectées du créneau ; `null` si le créneau n'a jamais été
+collecté, `0` s'il l'a été sans passage.
+
+```json
+{
+  "unit": "per_hour",
+  "timezone": "Europe/Paris",
+  "collected_hours": 312,
+  "cells": [
+    { "weekday": 2, "hour": 10, "total": 3, "collected_hours": 2, "average": 1.5 }
   ]
 }
 ```

@@ -16,6 +16,10 @@ Toutes les évolutions notables d'AirTracker sont décrites ici. Le format suit
 
 ### Ajouts
 
+- **Statistiques** : calendrier annuel des passages (un clic ouvre le jour) et
+  carte de chaleur jour de semaine × heure. Les créneaux non collectés sont
+  distingués des créneaux sans passage.
+
 - **Fiche aéronef** : caractéristiques et passages d'un avion, accessible depuis
   le tableau de bord, le journal et la fiche d'un passage.
 

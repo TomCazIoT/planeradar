@@ -92,3 +92,32 @@ export async function fetchProfile(
   }
   return response;
 }
+
+export interface HeatmapCell {
+  /** Jour ISO (1 = lundi). */
+  weekday: number;
+  hour: number;
+  total: number;
+  collected_hours: number;
+  /** `null` : créneau jamais collecté. */
+  average: number | null;
+}
+
+export interface HeatmapStatistics {
+  unit: "per_hour";
+  timezone: string;
+  collected_hours: number;
+  cells: HeatmapCell[];
+}
+
+export async function fetchHeatmap(
+  filters: StatisticsFilters,
+  signal?: AbortSignal,
+): Promise<HeatmapStatistics> {
+  const response = await apiGet<HeatmapStatistics>(
+    `/api/statistics/heatmap/?${filterParams(filters)}`,
+    signal,
+  );
+  if (!Array.isArray(response?.cells)) throw unexpectedResponse();
+  return response;
+}

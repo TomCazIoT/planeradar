@@ -310,3 +310,40 @@ def build_profile(query: StatisticsQuery, period: ProfilePeriod) -> dict[str, An
         "categories": categories_payload(),
         "slots": result_slots,
     }
+
+
+# --- Carte de chaleur jour de semaine × heure ----------------------------------
+
+
+def build_heatmap(query: StatisticsQuery) -> dict[str, Any]:
+    """Passages moyens par heure collectée, pour chaque jour de semaine et heure.
+
+    Les 168 créneaux sont toujours présents. ``average`` vaut ``None`` pour un
+    créneau jamais collecté, à distinguer d'une moyenne nulle.
+    """
+    tz = _timezone()
+    start, end = _local_bounds(query, tz)
+    counts = _passage_counts(query, start, end, tz)
+    collected = _collected_hours(query, start, end, tz)
+
+    totals: Counter[tuple[int, int]] = Counter()
+    for hour, counter in counts.items():
+        totals[hour.isoweekday(), hour.hour] += sum(counter.values())
+    hours = Counter((hour.isoweekday(), hour.hour) for hour in collected)
+
+    return {
+        "unit": "per_hour",
+        "timezone": settings.TIME_ZONE,
+        "collected_hours": len(collected),
+        "cells": [
+            {
+                "weekday": weekday,
+                "hour": hour,
+                "total": totals[weekday, hour],
+                "collected_hours": hours[weekday, hour],
+                "average": _average(totals[weekday, hour], hours[weekday, hour]),
+            }
+            for weekday in range(1, 8)
+            for hour in range(HOURS_PER_DAY)
+        ],
+    }

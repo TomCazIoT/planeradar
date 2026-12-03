@@ -69,6 +69,17 @@ const PROFILE = {
   })),
 };
 
+const HEATMAP = {
+  unit: "per_hour",
+  timezone: "Europe/Paris",
+  collected_hours: 3,
+  cells: [
+    { weekday: 2, hour: 10, total: 3, collected_hours: 2, average: 1.5 },
+    { weekday: 3, hour: 11, total: 0, collected_hours: 1, average: 0 },
+    { weekday: 4, hour: 12, total: 0, collected_hours: 0, average: null },
+  ],
+};
+
 function stubApi(profile: Response = jsonResponse(PROFILE)) {
   const fetchMock = vi.fn(async (url: string) => {
     if (url.startsWith("/api/sites/")) {
@@ -81,6 +92,7 @@ function stubApi(profile: Response = jsonResponse(PROFILE)) {
     }
     if (url.startsWith("/api/statistics/timeline/")) return jsonResponse(timeline(url));
     if (url.startsWith("/api/statistics/profile/")) return profile;
+    if (url.startsWith("/api/statistics/heatmap/")) return jsonResponse(HEATMAP);
     return jsonResponse({}, 404);
   });
   vi.stubGlobal("fetch", fetchMock);
@@ -203,5 +215,61 @@ describe("StatisticsPage", () => {
     await screen.findByText("Aucune collecte réussie sur cette période.");
 
     expect(screen.queryByRole("button", { name: "0 h – 1 h" })).not.toBeInTheDocument();
+  });
+
+  it("affiche le calendrier de l'année et ouvre le jour cliqué", async () => {
+    const fetchMock = stubApi();
+    renderPage();
+
+    const day = await screen.findByRole("button", {
+      name: "mardi 1 décembre : 3 passages, 9 h de collecte",
+    });
+    expect(
+      screen.getByRole("button", { name: "lundi 30 novembre : non collecté" }),
+    ).toHaveAttribute("aria-disabled", "true");
+    expect(screen.queryByRole("button", { name: /jeudi 3 décembre/ })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Année suivante" })).toBeDisabled();
+
+    fireEvent.click(day);
+
+    expect(screen.getByRole("heading", { name: "mardi 1 décembre 2026" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Année précédente" }));
+    await waitFor(() =>
+      expect(lastUrl(fetchMock, "/api/statistics/timeline/")).toContain(
+        "date_from=2025-01-01&date_to=2025-12-31&granularity=day",
+      ),
+    );
+  });
+
+  it("parcourt le calendrier avec les flèches", async () => {
+    stubApi();
+    renderPage();
+    const day = await screen.findByRole("button", { name: /mardi 1 décembre : 3 passages/ });
+
+    day.focus();
+    fireEvent.keyDown(day, { key: "ArrowUp" });
+
+    expect(screen.getByRole("button", { name: /lundi 30 novembre/ })).toHaveFocus();
+  });
+
+  it("affiche la carte de chaleur et distingue zéro et non collecté", async () => {
+    const fetchMock = stubApi();
+    renderPage();
+
+    fireEvent.click(screen.getByRole("button", { name: "Jour × heure" }));
+
+    expect(
+      await screen.findByRole("button", {
+        name: "mardi, 10 h – 11 h : 1,5 par heure (3 passages en 2 h de collecte)",
+      }),
+    ).toHaveClass("heat-cell--4");
+    expect(screen.getByRole("button", { name: /mercredi, 11 h – 12 h : 0 par heure/ })).toHaveClass(
+      "heat-cell--0",
+    );
+    expect(screen.getByRole("button", { name: "jeudi, 12 h – 13 h : non collecté" })).toHaveClass(
+      "heat-cell--uncollected",
+    );
+    expect(lastUrl(fetchMock, "/api/statistics/heatmap/")).toContain("date_to=2026-12-02");
+    expect(screen.getByText(/Tendance observée, pas une prévision/)).toBeInTheDocument();
   });
 });
