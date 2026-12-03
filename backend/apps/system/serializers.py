@@ -39,6 +39,13 @@ class AppSettingsSerializer(serializers.ModelSerializer):
         read_only_fields = ("updated_at", "updated_by")
 
 
+class OpenSkyCredentialsSerializer(serializers.Serializer):
+    """Saisie des identifiants OpenSky : les deux sont toujours exigés."""
+
+    client_id = serializers.CharField(max_length=255)
+    client_secret = serializers.CharField(max_length=255, write_only=True)
+
+
 class ImportedSettingsSerializer(serializers.Serializer):
     collection_interval_s = _bounded("collection_interval_s")
     collection_margin_m = _bounded("collection_margin_m")

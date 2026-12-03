@@ -3,6 +3,7 @@ import { useState } from "react";
 import { fetchCollectorStatus } from "../api/collector";
 import { fetchAppSettings, type SettingsResponse } from "../api/system";
 import ImportExportSection from "../components/configuration/ImportExportSection";
+import OpenSkyCredentialsSection from "../components/configuration/OpenSkyCredentialsSection";
 import ResetSection from "../components/configuration/ResetSection";
 import SettingsForm from "../components/configuration/SettingsForm";
 import { displayedData, useAbortableRequest } from "../hooks/useAbortableRequest";
@@ -24,7 +25,8 @@ function SystemInfo({ system }: { system: SettingsResponse["system"] }) {
       </div>
       <p className="muted">
         Fixés par le fichier <code>.env</code> ou le code ; un changement demande un redémarrage.
-        Les secrets (OpenSky, base de données) ne sont jamais affichés.
+        Exception : les identifiants OpenSky, modifiables par un administrateur. Les secrets ne sont
+        jamais affichés.
       </p>
       <dl className="settings-system">
         {rows.map(([label, value]) => (
@@ -40,10 +42,11 @@ function SystemInfo({ system }: { system: SettingsResponse["system"] }) {
 
 export default function ConfigurationPage() {
   const [reloadToken, setReloadToken] = useState(0);
+  const [statusToken, setStatusToken] = useState(0);
   const [saved, setSaved] = useState<SettingsResponse | null>(null);
   const settingsRequest = useAbortableRequest(
     (signal) => fetchAppSettings(signal),
-    `settings-${reloadToken}`,
+    `settings-${reloadToken}-${statusToken}`,
   );
   const collectorRequest = useAbortableRequest(
     (signal) => fetchCollectorStatus(signal),
@@ -57,6 +60,12 @@ export default function ConfigurationPage() {
     saved && loaded && saved.settings.updated_at >= loaded.settings.updated_at ? saved : loaded;
   const zones =
     collectorRequest.status === "ready" ? (collectorRequest.data.zones_requested ?? null) : null;
+
+  // Relit « Accès OpenSky » sans recréer les formulaires ni effacer leurs messages.
+  function refresh() {
+    setSaved(null);
+    setStatusToken((token) => token + 1);
+  }
 
   function reload() {
     setSaved(null);
@@ -93,6 +102,9 @@ export default function ConfigurationPage() {
             zones={zones}
             onSaved={setSaved}
           />
+          {data.can_edit && (
+            <OpenSkyCredentialsSection key={`opensky-${reloadToken}`} onChanged={refresh} />
+          )}
           <SystemInfo system={data.system} />
           {data.can_edit && (
             <>

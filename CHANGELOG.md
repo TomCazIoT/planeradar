@@ -4,6 +4,14 @@ Toutes les évolutions notables d'AirTracker sont décrites ici. Le format suit
 [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et la numérotation
 [SemVer](https://semver.org/lang/fr/).
 
+## [Non publié]
+
+### Ajouts
+
+- **Configuration** : saisie du client ID et du client secret OpenSky par un
+  administrateur, sans redémarrage. Secret chiffré en base (nouvelle dépendance
+  `cryptography`), prioritaire sur `.env`. Migration `system.0003`.
+
 ## [0.1.0] - Première publication
 
 Première version publique du MVP.

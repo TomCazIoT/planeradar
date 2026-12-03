@@ -179,9 +179,38 @@ GET /api/system/opensky/
 }
 ```
 
-`configured` vaut `false` si `OPENSKY_CLIENT_ID` ou `OPENSKY_CLIENT_SECRET` est
-vide ; dans ce cas aucune requête n'est émise. `quota` vaut `null` tant qu'aucune
+`configured` vaut `false` sans identifiants complets (saisis dans la page
+Configuration, ou à défaut `OPENSKY_CLIENT_ID` et `OPENSKY_CLIENT_SECRET`) ; dans ce cas aucune requête n'est émise. `quota` vaut `null` tant qu'aucune
 requête OpenSky n'a été effectuée par le processus courant.
+
+### Identifiants OpenSky
+
+Réservés aux administrateurs (`403` sinon).
+
+```http
+GET    /api/system/opensky-credentials/
+PUT    /api/system/opensky-credentials/   {"client_id": "…", "client_secret": "…"}
+DELETE /api/system/opensky-credentials/
+```
+
+Les trois renvoient le même état. Le secret n'est jamais renvoyé.
+
+```json
+{
+  "source": "interface",
+  "configured": true,
+  "unreadable": false,
+  "client_id": "mon-client",
+  "secret_set": true,
+  "updated_at": "2026-01-01T12:00:00+00:00",
+  "updated_by": "admin"
+}
+```
+
+`source` vaut `interface`, `environment` ou `none`. `unreadable` signale un
+secret enregistré qui ne peut plus être déchiffré. `PUT` exige les deux champs
+(255 caractères au plus), sinon `400`. L'enregistrement ne vérifie pas les
+identifiants auprès d'OpenSky.
 
 ### Configuration
 

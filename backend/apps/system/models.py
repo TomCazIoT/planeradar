@@ -68,3 +68,35 @@ class AppSettings(models.Model):
 
     def __str__(self) -> str:
         return "Réglages AirTracker"
+
+
+class OpenSkyCredentials(models.Model):
+    """Identifiants OpenSky saisis dans l'interface : une seule ligne (``pk = 1``).
+
+    Le secret n'est stocké que chiffré (voir ``opensky_credentials``). Table
+    séparée des réglages pour rester hors export, import et réinitialisation.
+    """
+
+    SINGLETON_ID = 1
+
+    client_id = models.CharField("client ID", max_length=255)
+    client_secret_encrypted = models.TextField("client secret (chiffré)")
+    updated_at = models.DateTimeField("modifié le", auto_now=True)
+    updated_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+        verbose_name="modifié par",
+    )
+
+    class Meta:
+        verbose_name = "identifiants OpenSky"
+        verbose_name_plural = "identifiants OpenSky"
+        constraints = [
+            models.CheckConstraint(condition=models.Q(id=1), name="openskycredentials_singleton"),
+        ]
+
+    def __str__(self) -> str:
+        return "Identifiants OpenSky"

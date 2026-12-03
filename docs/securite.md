@@ -49,6 +49,12 @@ dernier audit.
   `OPENSKY_CLIENT_ID`/`OPENSKY_CLIENT_SECRET`.
 - `make env` les génère avec `openssl rand`. Restreindre les droits du
   fichier : `chmod 600 .env`.
+- Les identifiants OpenSky peuvent aussi être saisis par un administrateur dans
+  la page Configuration : le secret est chiffré en base (Fernet, clé dérivée de
+  `DJANGO_SECRET_KEY`) et jamais renvoyé par l'API. Ce chiffrement protège les
+  sauvegardes de la base, pas un accès à la machine qui détient `.env`. Sans
+  proxy TLS, le secret circule en clair sur le réseau local au moment de la
+  saisie.
 - L'API n'expose aucun secret : `/api/system/opensky/` et la page
   Configuration indiquent seulement si OpenSky est configuré.
 - Le jeton OAuth2 OpenSky n'est conservé qu'en mémoire du processus.

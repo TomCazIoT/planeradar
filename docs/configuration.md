@@ -45,6 +45,13 @@ expirent après 30 minutes ; un HTTP 401 provoque un renouvellement puis une
 nouvelle tentative. Les quotas sont lus dans l'en-tête
 `X-Rate-Limit-Remaining` ; un HTTP 429 expose `X-Rate-Limit-Retry-After-Seconds`.
 
+Un administrateur peut aussi saisir le client ID et le client secret dans la page
+Configuration. Cette saisie **prime** sur les deux variables et s'applique sans
+redémarrage ; la supprimer fait revenir à `.env`. Le secret est chiffré en base
+avec une clé dérivée de `DJANGO_SECRET_KEY` : si celle-ci change, il faut le
+saisir de nouveau (sans quoi OpenSky reste non configuré). La saisie n'est ni
+exportée ni effacée par la réinitialisation.
+
 Sans identifiants, le client est marqué non configuré et aucune requête n'est
 émise. Le diagnostic est disponible via `GET /api/system/opensky/`.
 

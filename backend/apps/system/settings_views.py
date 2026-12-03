@@ -6,16 +6,25 @@ from typing import Any
 
 from django.conf import settings
 from django.utils import timezone
+from django.utils.decorators import method_decorator
+from django.views.decorators.debug import sensitive_post_parameters
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.system import data_admin
 from apps.system.app_settings import BOUNDS, default_values, get_app_settings
+from apps.system.opensky_credentials import (
+    delete_credentials,
+    get_stored_credentials,
+    resolve_credentials,
+    save_credentials,
+)
 from apps.system.permissions import IsSuperUser, ReadOnlyOrSuperUser
 from apps.system.serializers import (
     AppSettingsSerializer,
     ImportRequestSerializer,
+    OpenSkyCredentialsSerializer,
     ResetRequestSerializer,
 )
 from apps.tracking.engine import DetectionConfig
@@ -35,9 +44,7 @@ def _settings_payload(request: Request) -> dict[str, Any]:
         "system": {
             "timezone": settings.TIME_ZONE,
             "app_version": settings.APP_VERSION,
-            "opensky_configured": bool(
-                settings.OPENSKY_CLIENT_ID and settings.OPENSKY_CLIENT_SECRET
-            ),
+            "opensky_configured": resolve_credentials().configured,
             "aircraft_db_url": settings.AIRCRAFT_DB_URL,
             "collector_tick_s": settings.COLLECTOR_TICK_SECONDS,
             "exit_tolerance_m": detection.exit_tolerance_m,
@@ -59,6 +66,42 @@ class AppSettingsView(APIView):
         serializer.is_valid(raise_exception=True)
         serializer.save(updated_by=request.user)
         return Response(_settings_payload(request))
+
+
+def _credentials_payload() -> dict[str, Any]:
+    """État des identifiants OpenSky ; le secret n'est jamais renvoyé."""
+    resolved = resolve_credentials()
+    stored = get_stored_credentials()
+    return {
+        "source": resolved.source,
+        "configured": resolved.configured,
+        "unreadable": resolved.unreadable,
+        # Détails de la seule saisie dans l'interface.
+        "client_id": stored.client_id if stored else "",
+        "secret_set": stored is not None,
+        "updated_at": stored.updated_at.isoformat() if stored else None,
+        "updated_by": stored.updated_by.get_username() if stored and stored.updated_by else None,
+    }
+
+
+@method_decorator(sensitive_post_parameters("client_secret"), name="dispatch")
+class OpenSkyCredentialsView(APIView):
+    """Saisie, remplacement et suppression des identifiants OpenSky (administrateurs)."""
+
+    permission_classes = [IsSuperUser]
+
+    def get(self, request: Request) -> Response:
+        return Response(_credentials_payload())
+
+    def put(self, request: Request) -> Response:
+        serializer = OpenSkyCredentialsSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        save_credentials(**serializer.validated_data, user=request.user)
+        return Response(_credentials_payload())
+
+    def delete(self, request: Request) -> Response:
+        delete_credentials(user=request.user)
+        return Response(_credentials_payload())
 
 
 class ExportView(APIView):

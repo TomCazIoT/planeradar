@@ -107,6 +107,50 @@ export async function updateAppSettings(
   );
 }
 
+/** Identifiants OpenSky ; le secret n'est jamais renvoyé par le serveur. */
+export interface OpenSkyCredentials {
+  source: "interface" | "environment" | "none";
+  configured: boolean;
+  /** Un secret est enregistré mais ne peut plus être déchiffré. */
+  unreadable: boolean;
+  /** Client ID saisi dans l'interface (vide sans saisie). */
+  client_id: string;
+  secret_set: boolean;
+  updated_at: string | null;
+  updated_by: string | null;
+}
+
+const CREDENTIALS_PATH = "/api/system/opensky-credentials/";
+
+function checkCredentials(response: OpenSkyCredentials): OpenSkyCredentials {
+  if (!response?.source) {
+    throw new ApiError("Réponse inattendue du service pour les identifiants OpenSky.");
+  }
+  return response;
+}
+
+export async function fetchOpenSkyCredentials(signal?: AbortSignal): Promise<OpenSkyCredentials> {
+  return checkCredentials(await apiGet<OpenSkyCredentials>(CREDENTIALS_PATH, signal));
+}
+
+export async function saveOpenSkyCredentials(
+  clientId: string,
+  clientSecret: string,
+): Promise<OpenSkyCredentials> {
+  return checkCredentials(
+    await apiRequest<OpenSkyCredentials>(CREDENTIALS_PATH, {
+      method: "PUT",
+      body: { client_id: clientId, client_secret: clientSecret },
+    }),
+  );
+}
+
+export async function deleteOpenSkyCredentials(): Promise<OpenSkyCredentials> {
+  return checkCredentials(
+    await apiRequest<OpenSkyCredentials>(CREDENTIALS_PATH, { method: "DELETE" }),
+  );
+}
+
 export function fetchExport(): Promise<ExportFile> {
   return apiGet<ExportFile>("/api/system/export/");
 }

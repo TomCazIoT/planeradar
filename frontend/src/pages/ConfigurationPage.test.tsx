@@ -39,6 +39,18 @@ function jsonResponse(payload: unknown, status = 200): Response {
   return { ok: status < 300, status, json: async () => payload } as Response;
 }
 
+function credentials(saved: boolean) {
+  return {
+    source: saved ? "interface" : "environment",
+    configured: true,
+    unreadable: false,
+    client_id: saved ? "mon-client" : "",
+    secret_set: saved,
+    updated_at: saved ? "2026-12-03T10:00:00Z" : null,
+    updated_by: saved ? "admin" : null,
+  };
+}
+
 type Handler = (url: string, init?: RequestInit) => Response | undefined;
 
 function stubApi(canEdit: boolean, handler: Handler = () => undefined) {
@@ -53,6 +65,9 @@ function stubApi(canEdit: boolean, handler: Handler = () => undefined) {
         return jsonResponse(saved);
       }
       return jsonResponse(settingsResponse(canEdit));
+    }
+    if (url === "/api/system/opensky-credentials/") {
+      return jsonResponse(credentials(init?.method === "PUT"));
     }
     if (url.startsWith("/api/system/collector/")) {
       return jsonResponse({ status: "success", last_success_at: null, zones_requested: 2 });
@@ -84,6 +99,42 @@ describe("ConfigurationPage", () => {
     ).not.toBeInTheDocument();
     expect(screen.queryByText("Réinitialiser les données")).not.toBeInTheDocument();
     expect(screen.getByText("Configuré")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Client secret")).not.toBeInTheDocument();
+  });
+
+  it("enregistre puis supprime les identifiants OpenSky", async () => {
+    const fetchMock = stubApi(true);
+    vi.stubGlobal(
+      "confirm",
+      vi.fn(() => true),
+    );
+    render(<ConfigurationPage />);
+    const secret = await screen.findByLabelText("Client secret");
+    expect(secret).toHaveAttribute("type", "password");
+
+    fireEvent.click(screen.getByRole("button", { name: "Enregistrer les identifiants" }));
+    expect(screen.getByText("Saisissez le client secret.")).toBeInTheDocument();
+    expect(requests(fetchMock, "/api/system/opensky-credentials/")).toHaveLength(0);
+
+    fireEvent.change(screen.getByLabelText("Client ID"), { target: { value: " mon-client " } });
+    fireEvent.change(secret, { target: { value: "mon-secret" } });
+    fireEvent.click(screen.getByRole("button", { name: "Enregistrer les identifiants" }));
+
+    expect(await screen.findByText(/Identifiants enregistrés/)).toBeInTheDocument();
+    expect(screen.getByLabelText("Client secret")).toHaveValue("");
+    expect(screen.getByLabelText("Client secret")).toHaveAttribute("placeholder", "********");
+    expect(screen.getByText(/Un secret est enregistré/)).toBeInTheDocument();
+    const [[, init]] = requests(fetchMock, "/api/system/opensky-credentials/");
+    expect(init?.method).toBe("PUT");
+    expect(JSON.parse(String(init?.body))).toEqual({
+      client_id: "mon-client",
+      client_secret: "mon-secret",
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Supprimer" }));
+
+    expect(await screen.findByText("Identifiants supprimés.")).toBeInTheDocument();
+    expect(requests(fetchMock, "/api/system/opensky-credentials/")[1][1]?.method).toBe("DELETE");
   });
 
   it("enregistre uniquement les réglages modifiés et estime la consommation", async () => {
