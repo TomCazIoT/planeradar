@@ -34,6 +34,23 @@ def ensure_site_can_be_created() -> None:
         )
 
 
+class SiteNotArchived(Exception):
+    """Seul un site archivé peut être désarchivé."""
+
+
+@transaction.atomic
+def restore_site(site: Site) -> Site:
+    """Remet un site archivé en surveillance, dans la limite du nombre de sites."""
+    locked = Site.objects.select_for_update().get(pk=site.pk)
+    if locked.archived_at is None:
+        raise SiteNotArchived("Ce site n'est pas archivé.")
+    ensure_site_can_be_created()
+    locked.archived_at = None
+    locked.is_active = True
+    locked.save(update_fields=["archived_at", "is_active", "updated_at"])
+    return locked
+
+
 def site_history_counts(site: Site) -> dict[str, int]:
     """Historique qui disparaîtrait avec le site."""
     return {"passages": site.passages.count(), "track_points": site.track_points.count()}

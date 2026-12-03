@@ -24,6 +24,7 @@ Préfixe : `/api/`. Les réponses sont en JSON. Les listes sont paginées
 | `GET` | `/api/sites/{id}/` | Détail d'un site, y compris archivé. |
 | `PATCH` | `/api/sites/{id}/` | Modification partielle. |
 | `DELETE` | `/api/sites/{id}/` | Archivage logique. Réponse `204`. |
+| `POST` | `/api/sites/{id}/restore/` | Désarchive le site et le remet actif ; `400` si la limite est atteinte ou s'il n'est pas archivé. |
 | `GET` | `/api/sites/{id}/permanent/` | Historique qui serait effacé (`passages`, `track_points`). |
 | `DELETE` | `/api/sites/{id}/permanent/` | Suppression définitive du site et de son historique. |
 | `POST` | `/api/geocoding/search/` | Recherche explicite d'adresses. |

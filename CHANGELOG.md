@@ -8,6 +8,8 @@ Toutes les évolutions notables d'AirTracker sont décrites ici. Le format suit
 
 ### Ajouts
 
+- **Sites** : désarchivage d'un site, dans la limite du nombre de sites.
+
 - **Utilisateurs** : comptes utilisateurs gérés par l'administrateur (création,
   réinitialisation, désactivation, suppression), mot de passe provisoire à
   changer à la première connexion, page « Mon mot de passe ». Les utilisateurs

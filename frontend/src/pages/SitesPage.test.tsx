@@ -109,6 +109,39 @@ describe("SitesPage", () => {
     expect(deleted).toBe(true);
   });
 
+  it.each([
+    [2, true],
+    [1, false],
+  ])("désarchive un site si la limite (%i) le permet", async (maxSites, allowed) => {
+    const archived = { ...SITE, id: 7, name: "Ancien", archived_at: "2026-12-01T12:00:00+00:00" };
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url === "/api/sites/options/") {
+        return jsonResponse({
+          default_site_radius_m: 1000,
+          max_sites: maxSites,
+          can_change_limit: false,
+        });
+      }
+      if (url === "/api/sites/7/restore/" && init?.method === "POST") {
+        return jsonResponse({ ...archived, archived_at: null });
+      }
+      return jsonResponse(page([SITE, archived]));
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const user = userEvent.setup();
+    render(<SitesPage />);
+
+    const button = await screen.findByRole("button", { name: "Désarchiver Ancien" });
+    await waitFor(() => expect(button).toHaveProperty("disabled", !allowed));
+    await user.click(button);
+
+    const restored = () => fetchMock.mock.calls.some(([url]) => url === "/api/sites/7/restore/");
+    if (allowed) await waitFor(() => expect(restored()).toBe(true));
+    else expect(restored()).toBe(false);
+  });
+
   it("affiche un état vide sans site", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(jsonResponse(page([]))));
 

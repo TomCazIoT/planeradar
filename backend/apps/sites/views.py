@@ -21,8 +21,10 @@ from apps.sites.models import Site
 from apps.sites.serializers import GeocodingQuerySerializer, SiteSerializer
 from apps.sites.services import (
     SiteLimitExceeded,
+    SiteNotArchived,
     delete_site,
     ensure_site_can_be_created,
+    restore_site,
     site_history_counts,
 )
 from apps.system.app_settings import get_app_settings
@@ -103,6 +105,15 @@ class SiteViewSet(viewsets.ModelViewSet):
                 "can_change_limit": bool(request.user.is_superuser),
             }
         )
+
+    @action(detail=True, methods=["post"])
+    def restore(self, request: Request, pk: str | None = None) -> Response:
+        """Désarchive un site et le remet actif."""
+        try:
+            site = restore_site(self.get_object())
+        except (SiteLimitExceeded, SiteNotArchived) as exc:
+            raise ValidationError({"detail": str(exc)}) from exc
+        return Response(self.get_serializer(site).data)
 
     @action(detail=True, methods=["get", "delete"])
     def permanent(self, request: Request, pk: str | None = None) -> Response:
