@@ -42,6 +42,18 @@ dernier audit.
   utilisateur non privilégié ; l'image de production ne contient pas les
   outils de développement (image `test` séparée).
 
+## Comptes et droits
+
+Deux types de compte : **administrateur** (superutilisateur) et **utilisateur**.
+La configuration et la gestion des comptes sont réservées aux administrateurs.
+Un utilisateur a tous les droits sur les sites, communs à tous, **y compris la
+suppression définitive** avec leur historique.
+
+Un compte créé ou réinitialisé reçoit un mot de passe provisoire généré,
+affiché une seule fois ; le serveur bloque l'API jusqu'à son remplacement. Ce
+mot de passe n'expire pas tant qu'il n'est pas changé. Sans TLS, les mots de
+passe circulent en clair sur le réseau local.
+
 ## Secrets
 
 - Tous les secrets sont dans `.env` (jamais commité, ignoré par git) :
@@ -126,8 +138,6 @@ conteneur, sans les ramener dans le dépôt.
 - Système de fichiers des conteneurs en lecture seule (`read_only`).
 - Avec un futur proxy TLS : HSTS, cookies `Secure`, et limite Nginx basée sur
   l'adresse transmise par ce proxy.
-- Revoir les droits si plusieurs comptes non administrateurs sont créés : ils
-  peuvent aujourd'hui modifier et archiver les sites.
 
 Avertissements de `check --deploy` non retenus : HSTS, redirection HTTPS et
 cookies `Secure` dépendent d'un déploiement TLS, absent en réseau local (voir

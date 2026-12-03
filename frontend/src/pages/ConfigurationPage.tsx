@@ -102,16 +102,10 @@ export default function ConfigurationPage() {
             zones={zones}
             onSaved={setSaved}
           />
-          {data.can_edit && (
-            <OpenSkyCredentialsSection key={`opensky-${reloadToken}`} onChanged={refresh} />
-          )}
+          <OpenSkyCredentialsSection key={`opensky-${reloadToken}`} onChanged={refresh} />
           <SystemInfo system={data.system} />
-          {data.can_edit && (
-            <>
-              <ImportExportSection onImported={reload} />
-              <ResetSection onReset={reload} />
-            </>
-          )}
+          <ImportExportSection onImported={reload} />
+          <ResetSection onReset={reload} />
         </>
       )}
     </>

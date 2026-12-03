@@ -94,6 +94,18 @@ export function deleteSite(id: number): Promise<SiteHistory> {
   return apiRequest<SiteHistory>(`/api/sites/${id}/permanent/`, { method: "DELETE" });
 }
 
+/** Réglages utiles à la page Sites, ouverts à tous les comptes. */
+export interface SiteOptions {
+  default_site_radius_m: number;
+  max_sites: number;
+  /** Seul un administrateur règle la limite. */
+  can_change_limit: boolean;
+}
+
+export function fetchSiteOptions(signal?: AbortSignal): Promise<SiteOptions> {
+  return apiRequest<SiteOptions>("/api/sites/options/", { signal });
+}
+
 export async function searchAddresses(query: string): Promise<GeocodingResult[]> {
   const response = await apiRequest<GeocodingResponse>("/api/geocoding/search/", {
     method: "POST",

@@ -85,6 +85,7 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "apps.system.middleware.PasswordChangeRequiredMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
@@ -157,7 +158,7 @@ REST_FRAMEWORK = {
     "DEFAULT_PERMISSION_CLASSES": [
         "rest_framework.permissions.IsAuthenticated",
     ],
-    "DEFAULT_THROTTLE_RATES": {"login": "10/hour"},
+    "DEFAULT_THROTTLE_RATES": {"login": "10/hour", "password": "10/hour"},
     # Nginx est le seul proxy : la dernière adresse de X-Forwarded-For est celle
     # qu'il a vue. Sans ce réglage, DRF prend l'en-tête entier, modifiable par le
     # client, et la limite de connexion se contourne.

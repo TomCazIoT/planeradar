@@ -22,7 +22,7 @@ from apps.system.opensky_credentials import (
     resolve_credentials,
     save_credentials,
 )
-from apps.system.permissions import IsSuperUser, ReadOnlyOrSuperUser
+from apps.system.permissions import IsSuperUser
 from apps.system.serializers import (
     AppSettingsSerializer,
     ImportRequestSerializer,
@@ -32,7 +32,7 @@ from apps.system.serializers import (
 from apps.tracking.engine import DetectionConfig
 
 
-def _settings_payload(request: Request) -> dict[str, Any]:
+def _settings_payload() -> dict[str, Any]:
     detection = DetectionConfig()
     return {
         "settings": AppSettingsSerializer(get_app_settings()).data,
@@ -41,7 +41,6 @@ def _settings_payload(request: Request) -> dict[str, Any]:
             name: {"min": bounds.minimum, "max": bounds.maximum, "unit": bounds.unit}
             for name, bounds in BOUNDS.items()
         },
-        "can_edit": bool(request.user.is_superuser),
         # Réglages fixés par l'environnement ou le code : affichés, jamais modifiables ici.
         "system": {
             "timezone": settings.TIME_ZONE,
@@ -56,18 +55,18 @@ def _settings_payload(request: Request) -> dict[str, Any]:
 
 
 class AppSettingsView(APIView):
-    """Réglages courants (lecture) et modification (administrateurs)."""
+    """Réglages courants et modification (administrateurs)."""
 
-    permission_classes = [ReadOnlyOrSuperUser]
+    permission_classes = [IsSuperUser]
 
     def get(self, request: Request) -> Response:
-        return Response(_settings_payload(request))
+        return Response(_settings_payload())
 
     def patch(self, request: Request) -> Response:
         serializer = AppSettingsSerializer(get_app_settings(), data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
         serializer.save(updated_by=request.user)
-        return Response(_settings_payload(request))
+        return Response(_settings_payload())
 
 
 def _credentials_payload() -> dict[str, Any]:

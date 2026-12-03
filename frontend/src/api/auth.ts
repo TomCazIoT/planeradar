@@ -5,6 +5,8 @@ export interface SessionInfo {
   username: string | null;
   /** Compte administrateur (superutilisateur) : configuration modifiable. */
   is_superuser?: boolean;
+  /** Mot de passe provisoire : rien d'autre n'est accessible avant de le changer. */
+  must_change_password?: boolean;
   csrf_token: string;
 }
 
@@ -31,4 +33,11 @@ export function login({
 
 export function logout(): Promise<void> {
   return apiRequest("/api/auth/logout/", { method: "POST" });
+}
+
+export function changePassword(currentPassword: string, newPassword: string): Promise<void> {
+  return apiRequest("/api/auth/password/", {
+    method: "POST",
+    body: { current_password: currentPassword, new_password: newPassword },
+  });
 }

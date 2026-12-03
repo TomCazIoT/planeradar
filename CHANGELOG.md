@@ -8,6 +8,13 @@ Toutes les évolutions notables d'AirTracker sont décrites ici. Le format suit
 
 ### Ajouts
 
+- **Utilisateurs** : comptes utilisateurs gérés par l'administrateur (création,
+  réinitialisation, désactivation, suppression), mot de passe provisoire à
+  changer à la première connexion, page « Mon mot de passe ». Les utilisateurs
+  ont accès à tout sauf à la configuration et à la gestion des comptes, y compris
+  la suppression définitive d'un site. La lecture des réglages devient réservée
+  aux administrateurs. Migration `system.0005`.
+
 - **Configuration** : saisie du client ID et du client secret OpenSky par un
   administrateur, sans redémarrage. Secret chiffré en base (nouvelle dépendance
   `cryptography`), prioritaire sur `.env`. Migration `system.0003`.

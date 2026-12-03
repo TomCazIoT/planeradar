@@ -274,7 +274,9 @@ mais ne doivent pas retarder la livraison du MVP :
 -   récepteur ADS-B local RTL-SDR ;
 -   intégration d'autres fournisseurs de données ;
 -   enrichissement aéronautique avancé ;
--   gestion multi-utilisateurs et permissions complexes ;
+-   gestion multi-utilisateurs et permissions complexes (décision
+    ultérieure : deux types de compte, administrateur et utilisateur, avec
+    des données communes) ;
 -   application mobile native ;
 -   export avancé et rapports personnalisés.
 

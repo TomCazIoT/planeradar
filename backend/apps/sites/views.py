@@ -25,7 +25,7 @@ from apps.sites.services import (
     ensure_site_can_be_created,
     site_history_counts,
 )
-from apps.system.permissions import IsSuperUser
+from apps.system.app_settings import get_app_settings
 
 logger = logging.getLogger(__name__)
 
@@ -92,9 +92,21 @@ class SiteViewSet(viewsets.ModelViewSet):
     def perform_destroy(self, instance: Site) -> None:
         instance.archive()
 
-    @action(detail=True, methods=["get", "delete"], permission_classes=[IsSuperUser])
+    @action(detail=False, methods=["get"], url_path="options")
+    def site_options(self, request: Request) -> Response:
+        """Réglages utiles à la page Sites, sans ouvrir la configuration."""
+        config = get_app_settings()
+        return Response(
+            {
+                "default_site_radius_m": config.default_site_radius_m,
+                "max_sites": config.max_sites,
+                "can_change_limit": bool(request.user.is_superuser),
+            }
+        )
+
+    @action(detail=True, methods=["get", "delete"])
     def permanent(self, request: Request, pk: str | None = None) -> Response:
-        """Suppression définitive (administrateurs) ; ``GET`` annonce ce qui serait perdu."""
+        """Suppression définitive ; ``GET`` annonce ce qui serait perdu."""
         site = self.get_object()
         if request.method == "DELETE":
             return Response(delete_site(site, user=request.user))

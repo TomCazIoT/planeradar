@@ -425,6 +425,17 @@ button {
   text-decoration: none;
 }
 
+.account-card {
+  max-width: 480px;
+}
+
+.temporary-password {
+  font-size: 20px;
+  letter-spacing: 0.05em;
+  user-select: all;
+  overflow-wrap: anywhere;
+}
+
 .link-button {
   padding: 0;
   color: inherit;

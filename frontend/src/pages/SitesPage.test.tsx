@@ -64,12 +64,8 @@ describe("SitesPage", () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async (input: RequestInfo | URL) =>
-        String(input) === "/api/system/settings/"
-          ? jsonResponse({
-              settings: { default_site_radius_m: 1000, max_sites: 1 },
-              bounds: {},
-              system: {},
-            })
+        String(input) === "/api/sites/options/"
+          ? jsonResponse({ default_site_radius_m: 1000, max_sites: 1, can_change_limit: false })
           : jsonResponse(page([SITE])),
       ),
     );
@@ -85,13 +81,8 @@ describe("SitesPage", () => {
     let deleted = false;
     const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
-      if (url === "/api/system/settings/") {
-        return jsonResponse({
-          settings: { default_site_radius_m: 1000, max_sites: 2 },
-          bounds: {},
-          system: {},
-          can_edit: true,
-        });
+      if (url === "/api/sites/options/") {
+        return jsonResponse({ default_site_radius_m: 1000, max_sites: 2, can_change_limit: false });
       }
       if (url === "/api/sites/7/permanent/") {
         deleted ||= init?.method === "DELETE";
@@ -144,6 +135,9 @@ describe("SitesPage", () => {
       }
       if (url === "/api/sites/" && method === "POST") {
         return jsonResponse({ ...SITE, id: 2, name: "Domicile" }, 201);
+      }
+      if (url === "/api/sites/options/") {
+        return jsonResponse({ default_site_radius_m: 1000, max_sites: 2, can_change_limit: false });
       }
       if (url.startsWith("/api/sites/")) {
         return jsonResponse(page([]));

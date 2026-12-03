@@ -36,12 +36,18 @@ def _url(site: Site) -> str:
 
 
 @pytest.mark.parametrize("method", ["get", "delete"])
-def test_reserved_to_admins(authenticated_api_client: APIClient, method: str) -> None:
+def test_reserved_to_signed_in_accounts(method: str) -> None:
     site = _site_with_history("A", "aaaaaa")
 
-    for client in (APIClient(), authenticated_api_client):
-        assert getattr(client, method)(_url(site)).status_code == 403
+    assert getattr(APIClient(), method)(_url(site)).status_code == 403
     assert Passage.objects.count() == 1
+
+
+def test_a_regular_user_can_delete(authenticated_api_client: APIClient) -> None:
+    site = _site_with_history("A", "aaaaaa")
+
+    assert authenticated_api_client.delete(_url(site)).status_code == 200
+    assert not Site.objects.exists()
 
 
 def test_preview_deletes_nothing(admin_client: APIClient) -> None:

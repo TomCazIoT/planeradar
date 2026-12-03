@@ -1,9 +1,15 @@
 import { Plus } from "lucide-react";
 import { useState } from "react";
 
-import { archiveSite, deleteSite, fetchSiteHistory, updateSite, type Site } from "../api/sites";
+import {
+  archiveSite,
+  deleteSite,
+  fetchSiteHistory,
+  fetchSiteOptions,
+  updateSite,
+  type Site,
+} from "../api/sites";
 import SiteForm from "../components/SiteForm";
-import { fetchAppSettings } from "../api/system";
 import { useAbortableRequest } from "../hooks/useAbortableRequest";
 import SitesMap from "../components/SitesMap";
 import StatusBadge from "../components/StatusBadge";
@@ -25,20 +31,15 @@ export default function SitesPage() {
   const [actionError, setActionError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<number | null>(null);
   // Rayon proposé aux nouveaux sites ; sans réponse, le formulaire garde 1 000 m.
-  const settingsRequest = useAbortableRequest((signal) => fetchAppSettings(signal), "settings");
-  const defaultRadius =
-    settingsRequest.status === "ready"
-      ? settingsRequest.data.settings.default_site_radius_m
-      : undefined;
+  const optionsRequest = useAbortableRequest((signal) => fetchSiteOptions(signal), "options");
+  const options = optionsRequest.status === "ready" ? optionsRequest.data : undefined;
+  const defaultRadius = options?.default_site_radius_m;
 
   const allSites = state.status === "ready" ? state.sites : [];
   const sites = allSites.filter((site) => site.archived_at === null);
   const archivedSites = allSites.filter((site) => site.archived_at !== null);
-  // La suppression définitive est réservée aux administrateurs (vérifié par le serveur).
-  const canDelete = settingsRequest.status === "ready" && settingsRequest.data.can_edit;
   // Sans réponse des réglages, le serveur reste seul juge de la limite.
-  const maxSites =
-    settingsRequest.status === "ready" ? settingsRequest.data.settings.max_sites : undefined;
+  const maxSites = options?.max_sites;
   const limitReached =
     maxSites !== undefined && state.status === "ready" && sites.length >= maxSites;
 
@@ -103,18 +104,17 @@ export default function SitesPage() {
     }
   };
 
-  const deleteButton = (site: Site) =>
-    canDelete && (
-      <button
-        type="button"
-        className="button button--danger"
-        onClick={() => void handleDelete(site)}
-        disabled={busyId === site.id}
-        aria-label={`Supprimer définitivement ${site.name}`}
-      >
-        Supprimer
-      </button>
-    );
+  const deleteButton = (site: Site) => (
+    <button
+      type="button"
+      className="button button--danger"
+      onClick={() => void handleDelete(site)}
+      disabled={busyId === site.id}
+      aria-label={`Supprimer définitivement ${site.name}`}
+    >
+      Supprimer
+    </button>
+  );
 
   return (
     <>
@@ -139,8 +139,10 @@ export default function SitesPage() {
 
       {limitReached && (
         <p id="site-limit" className="muted" role="status">
-          Limite de {maxSites} site{maxSites > 1 ? "s" : ""} atteinte. Archivez un site, ou
-          augmentez la limite dans la Configuration (administrateurs).
+          Limite de {maxSites} site{maxSites > 1 ? "s" : ""} atteinte. Archivez un site, ou{" "}
+          {options?.can_change_limit
+            ? "augmentez la limite dans la Configuration."
+            : "demandez à un administrateur d'augmenter la limite."}
         </p>
       )}
 
@@ -271,7 +273,6 @@ export default function SitesPage() {
           </div>
           <p className="card-meta">
             Ils ne sont plus surveillés ; leur historique reste consultable.
-            {!canDelete && " Seul un administrateur peut les supprimer."}
           </p>
           <ul className="site-list">
             {archivedSites.map((site) => (

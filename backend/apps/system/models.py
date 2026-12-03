@@ -105,3 +105,22 @@ class OpenSkyCredentials(models.Model):
 
     def __str__(self) -> str:
         return "Identifiants OpenSky"
+
+
+class UserProfile(models.Model):
+    """Complément d'un compte. Sans profil, aucune obligation ne s'applique."""
+
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="airtracker_profile",
+        verbose_name="compte",
+    )
+    must_change_password = models.BooleanField("doit changer son mot de passe", default=False)
+
+    class Meta:
+        verbose_name = "profil"
+        verbose_name_plural = "profils"
+
+    def __str__(self) -> str:
+        return f"Profil {self.user_id}"

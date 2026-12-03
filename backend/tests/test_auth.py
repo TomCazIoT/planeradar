@@ -46,7 +46,12 @@ def test_login_requires_csrf_and_authenticates_user() -> None:
     )
 
     assert response.status_code == 200
-    assert response.json() == {"authenticated": True, "username": "pilot", "is_superuser": False}
+    assert response.json() == {
+        "authenticated": True,
+        "username": "pilot",
+        "is_superuser": False,
+        "must_change_password": False,
+    }
     assert client.get(reverse("site-list")).status_code == 200
 
 
@@ -114,7 +119,7 @@ def test_login_with_remember_me_sets_persistent_session_cookie() -> None:
     )
 
     assert response.status_code == 200
-    assert response.json() == {"authenticated": True, "username": "pilot", "is_superuser": False}
+    assert response.json()["authenticated"] is True
     assert client.session.get_expire_at_browser_close() is False
     assert response.cookies[settings.SESSION_COOKIE_NAME]["max-age"] == 3600
 

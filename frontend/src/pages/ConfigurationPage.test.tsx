@@ -12,7 +12,7 @@ const SETTINGS = {
   max_sites: 2,
 };
 
-function settingsResponse(canEdit: boolean, overrides: Partial<typeof SETTINGS> = {}) {
+function settingsResponse(overrides: Partial<typeof SETTINGS> = {}) {
   return {
     settings: { ...SETTINGS, ...overrides, updated_at: "2026-12-02T10:00:00Z", updated_by: null },
     defaults: SETTINGS,
@@ -24,7 +24,6 @@ function settingsResponse(canEdit: boolean, overrides: Partial<typeof SETTINGS> 
       unlinked_track_retention_minutes: { min: 5, max: 1440, unit: "min" },
       max_sites: { min: 1, max: 500, unit: "sites" },
     },
-    can_edit: canEdit,
     system: {
       timezone: "Europe/Paris",
       app_version: "0.1.0",
@@ -55,18 +54,18 @@ function credentials(saved: boolean) {
 
 type Handler = (url: string, init?: RequestInit) => Response | undefined;
 
-function stubApi(canEdit: boolean, handler: Handler = () => undefined) {
+function stubApi(handler: Handler = () => undefined) {
   const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
     const custom = handler(url, init);
     if (custom) return custom;
     if (url.startsWith("/api/system/settings/")) {
       if (init?.method === "PATCH") {
         // Comme le serveur : l'enregistrement renvoie une nouvelle date de modification.
-        const saved = settingsResponse(canEdit, JSON.parse(String(init.body)));
+        const saved = settingsResponse(JSON.parse(String(init.body)));
         saved.settings.updated_at = "2026-12-02T11:00:00Z";
         return jsonResponse(saved);
       }
-      return jsonResponse(settingsResponse(canEdit));
+      return jsonResponse(settingsResponse());
     }
     if (url === "/api/system/opensky-credentials/") {
       return jsonResponse(credentials(init?.method === "PUT"));
@@ -89,23 +88,8 @@ afterEach(() => {
 });
 
 describe("ConfigurationPage", () => {
-  it("affiche la configuration en lecture seule sans droits d'administration", async () => {
-    stubApi(false);
-
-    render(<ConfigurationPage />);
-
-    expect(await screen.findByText(/Lecture seule/)).toBeInTheDocument();
-    expect(screen.getByLabelText("Intervalle entre deux collectes")).toBeDisabled();
-    expect(
-      screen.queryByRole("button", { name: "Enregistrer les réglages" }),
-    ).not.toBeInTheDocument();
-    expect(screen.queryByText("Réinitialiser les données")).not.toBeInTheDocument();
-    expect(screen.getByText("Configuré")).toBeInTheDocument();
-    expect(screen.queryByLabelText("Client secret")).not.toBeInTheDocument();
-  });
-
   it("enregistre puis supprime les identifiants OpenSky", async () => {
-    const fetchMock = stubApi(true);
+    const fetchMock = stubApi();
     vi.stubGlobal(
       "confirm",
       vi.fn(() => true),
@@ -140,7 +124,7 @@ describe("ConfigurationPage", () => {
   });
 
   it("enregistre uniquement les réglages modifiés et estime la consommation", async () => {
-    const fetchMock = stubApi(true);
+    const fetchMock = stubApi();
     render(<ConfigurationPage />);
     const interval = await screen.findByLabelText("Intervalle entre deux collectes");
     expect(
@@ -160,7 +144,7 @@ describe("ConfigurationPage", () => {
   });
 
   it("refuse une valeur hors bornes sans appeler l'API", async () => {
-    const fetchMock = stubApi(true);
+    const fetchMock = stubApi();
     render(<ConfigurationPage />);
 
     fireEvent.change(await screen.findByLabelText("Intervalle entre deux collectes"), {
@@ -173,7 +157,7 @@ describe("ConfigurationPage", () => {
   });
 
   it("réinitialise après confirmation et inclut l'historique avec les sites", async () => {
-    const fetchMock = stubApi(true, (url) =>
+    const fetchMock = stubApi((url) =>
       url === "/api/system/reset/"
         ? jsonResponse({ deleted: { passages: 3, sites: 1 } })
         : undefined,
@@ -206,7 +190,7 @@ describe("ConfigurationPage", () => {
       sites_unchanged: [],
       sites_archived: [],
     };
-    const fetchMock = stubApi(true, (url, init) => {
+    const fetchMock = stubApi((url, init) => {
       if (url !== "/api/system/import/") return undefined;
       const body = JSON.parse(String(init?.body));
       return jsonResponse({ applied: !body.dry_run, ...plan });
@@ -240,7 +224,7 @@ describe("ConfigurationPage", () => {
   });
 
   it("signale un fichier d'import illisible", async () => {
-    stubApi(true);
+    stubApi();
     render(<ConfigurationPage />);
 
     fireEvent.change(await screen.findByLabelText(/Fichier d'export/), {

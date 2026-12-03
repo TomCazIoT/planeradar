@@ -41,7 +41,6 @@ export interface SettingsResponse {
   /** Valeurs initiales issues de l'environnement. */
   defaults: EditableSettings;
   bounds: Record<SettingName, SettingBounds>;
-  can_edit: boolean;
   system: {
     timezone: string;
     app_version: string;

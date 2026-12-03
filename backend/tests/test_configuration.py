@@ -77,17 +77,8 @@ def test_settings_are_created_from_environment_within_bounds() -> None:
     assert AppSettings.objects.count() == 1
 
 
-def test_settings_are_readable_by_users_but_editable_by_admins_only(
-    authenticated_api_client: APIClient,
-) -> None:
-    response = authenticated_api_client.get("/api/system/settings/")
-
-    assert response.status_code == 200
-    body = response.json()
-    assert body["can_edit"] is False
-    assert body["bounds"]["collection_interval_s"] == {"min": 10, "max": 3600, "unit": "s"}
-    assert body["system"]["exit_tolerance_m"] == 100.0
-    assert "OPENSKY_CLIENT_SECRET" not in str(body)
+def test_settings_are_reserved_to_admins(authenticated_api_client: APIClient) -> None:
+    assert authenticated_api_client.get("/api/system/settings/").status_code == 403
     patch = authenticated_api_client.patch(
         "/api/system/settings/", {"collection_interval_s": 30}, format="json"
     )
@@ -103,7 +94,9 @@ def test_admin_updates_settings(admin_client: APIClient) -> None:
 
     assert response.status_code == 200
     body = response.json()
-    assert body["can_edit"] is True
+    assert body["bounds"]["collection_interval_s"] == {"min": 10, "max": 3600, "unit": "s"}
+    assert body["system"]["exit_tolerance_m"] == 100.0
+    assert "OPENSKY_CLIENT_SECRET" not in str(body)
     assert body["settings"]["collection_interval_s"] == 30
     assert body["settings"]["position_retention_days"] is None
     assert body["settings"]["updated_by"] == "admin-test"

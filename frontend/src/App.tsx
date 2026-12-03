@@ -4,11 +4,14 @@ import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { fetchSession, logout, type SessionInfo } from "./api/auth";
 import AppShell from "./components/AppShell";
 import DashboardPage from "./pages/DashboardPage";
+import ForcedPasswordPage from "./pages/ForcedPasswordPage";
 import LoginPage from "./pages/LoginPage";
 import NotFoundPage from "./pages/NotFoundPage";
 import ServiceStatusPage from "./pages/ServiceStatusPage";
 
 // Pages chargées à la demande : le premier affichage reste léger.
+const AccountPage = lazy(() => import("./pages/AccountPage"));
+const UsersPage = lazy(() => import("./pages/UsersPage"));
 const ConfigurationPage = lazy(() => import("./pages/ConfigurationPage"));
 const PassageDetailPage = lazy(() => import("./pages/PassageDetailPage"));
 const PassagesPage = lazy(() => import("./pages/PassagesPage"));
@@ -59,9 +62,28 @@ export default function App() {
     }
   }
 
+  if (session.must_change_password) {
+    return (
+      <ForcedPasswordPage
+        username={session.username ?? ""}
+        onChanged={() => setSession({ ...session, must_change_password: false })}
+        onLogout={handleLogout}
+        logoutError={logoutError}
+      />
+    );
+  }
+
+  // Masquage d'interface : les droits sont vérifiés par le serveur.
+  const isAdmin = Boolean(session.is_superuser);
+
   return (
     <BrowserRouter>
-      <AppShell username={session.username ?? ""} onLogout={handleLogout} logoutError={logoutError}>
+      <AppShell
+        username={session.username ?? ""}
+        isAdmin={isAdmin}
+        onLogout={handleLogout}
+        logoutError={logoutError}
+      >
         <Suspense fallback={<p className="muted">Chargement...</p>}>
           <Routes>
             <Route path="/" element={<DashboardPage />} />
@@ -70,7 +92,9 @@ export default function App() {
             <Route path="/passages/:id" element={<PassageDetailPage />} />
             <Route path="/statistiques" element={<StatisticsPage />} />
             <Route path="/etat-du-service" element={<ServiceStatusPage />} />
-            <Route path="/configuration" element={<ConfigurationPage />} />
+            <Route path="/mon-mot-de-passe" element={<AccountPage />} />
+            {isAdmin && <Route path="/configuration" element={<ConfigurationPage />} />}
+            {isAdmin && <Route path="/utilisateurs" element={<UsersPage />} />}
             <Route path="*" element={<NotFoundPage />} />
           </Routes>
         </Suspense>
