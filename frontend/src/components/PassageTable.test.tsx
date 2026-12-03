@@ -52,6 +52,10 @@ describe("PassageTable", () => {
       "/passages/7",
     );
     expect(first).toHaveTextContent("abc123");
+    expect(within(first).getByRole("link", { name: "Fiche de l'aéronef abc123" })).toHaveAttribute(
+      "href",
+      "/aeronefs/abc123",
+    );
     expect(first).toHaveTextContent("Domicile");
     expect(first).toHaveTextContent(/1\s?234 m/);
     expect(first).toHaveTextContent("2 min 5 s");

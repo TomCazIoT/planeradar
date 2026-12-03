@@ -110,9 +110,14 @@ export default function PassageDetailPage() {
             {passage.site_name} — {passage.callsign || passage.icao24}
           </p>
         </div>
-        <Link to="/passages" className="button button--secondary">
-          Retour au journal
-        </Link>
+        <div className="site-actions">
+          <Link to={`/aeronefs/${passage.icao24}`} className="button button--secondary">
+            Fiche de l'aéronef
+          </Link>
+          <Link to="/passages" className="button button--secondary">
+            Retour au journal
+          </Link>
+        </div>
       </header>
 
       <section className="card">

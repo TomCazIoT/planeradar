@@ -44,6 +44,9 @@ class Passage(models.Model):
 
     site = models.ForeignKey(Site, on_delete=models.CASCADE, related_name="passages")
     aircraft = models.ForeignKey(Aircraft, on_delete=models.CASCADE, related_name="passages")
+    # Indicatif reçu pendant ce passage (vide s'il est inconnu). Celui de
+    # ``Aircraft`` n'est que le dernier reçu et change d'un vol à l'autre.
+    callsign = models.CharField("indicatif", max_length=8, blank=True)
     started_at = models.DateTimeField("début")
     ended_at = models.DateTimeField("fin", null=True, blank=True)
     status = models.CharField("statut", max_length=16, choices=STATUS_CHOICES, default=STATUS_OPEN)

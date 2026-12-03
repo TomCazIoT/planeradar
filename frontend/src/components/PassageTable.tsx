@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 
 import type { Passage } from "../api/passages";
 import { formatAltitude, formatDateTime, formatDuration } from "../utils/format";
+import AircraftLink from "./AircraftLink";
 import StatusBadge from "./StatusBadge";
 
 const STATUS: Record<
@@ -66,9 +67,9 @@ export default function PassageTable({ passages, labelledBy, busy = false }: Pas
                   <Link to={`/passages/${passage.id}`} className="row-link">
                     {passage.callsign || passage.icao24}
                   </Link>
-                  {passage.callsign && (
-                    <span className="cell-secondary tabular">{passage.icao24}</span>
-                  )}
+                  <AircraftLink icao24={passage.icao24}>
+                    {passage.callsign ? passage.icao24 : "Fiche aéronef"}
+                  </AircraftLink>
                 </td>
                 <td className="numeric">{formatAltitude(passage.min_altitude_m)}</td>
                 <td className="numeric">{formatDuration(passage.duration_seconds)}</td>

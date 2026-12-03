@@ -102,6 +102,12 @@ def _apply_passage_stats(passage: Passage, action) -> None:
         passage.position_count = (passage.position_count or 0) + len(action.positions_to_store)
 
 
+def _complete_callsign(passage: Passage, state: AircraftState) -> None:
+    """Complète un indicatif manquant ; le premier reçu pendant le passage est gardé."""
+    if not passage.callsign and state.callsign:
+        passage.callsign = state.callsign
+
+
 def process_observation(
     *,
     site: Site,
@@ -213,6 +219,7 @@ def _process_site(
             passage = Passage.objects.create(
                 site=site,
                 aircraft=aircraft,
+                callsign=state.callsign or "",
                 started_at=action.started_at or dj_timezone.now(),
                 status=Passage.STATUS_OPEN,
                 entry_time_estimated=action.entry_estimated,
@@ -227,6 +234,7 @@ def _process_site(
             passage = Passage.objects.create(
                 site=site,
                 aircraft=aircraft,
+                callsign=state.callsign or "",
                 started_at=action.started_at,
                 ended_at=action.ended_at,
                 status=Passage.STATUS_CLOSED,
@@ -246,6 +254,10 @@ def _process_site(
                 Passage.STATUS_CLOSED if action.kind == "close" else Passage.STATUS_INTERRUPTED
             )
             passage.exit_time_estimated = action.exit_estimated
+            # Une interruption suit une perte de données : l'observation courante
+            # peut appartenir à un autre vol.
+            if action.kind == "close":
+                _complete_callsign(passage, state)
             _apply_passage_stats(passage, action)
             _store_positions(passage, action.positions_to_store)
             passage.save()
@@ -254,6 +266,7 @@ def _process_site(
             if action.passage_id is None:
                 continue
             passage = Passage.objects.get(id=action.passage_id)
+            _complete_callsign(passage, state)
             _apply_passage_stats(passage, action)
             _store_positions(passage, action.positions_to_store)
             passage.save()

@@ -233,7 +233,7 @@ def build_site_tracks(query: TrackQuery, *, limit: int = MAX_TRACKS) -> dict[str
             {
                 "passage_id": passage.id,
                 "icao24": passage.aircraft.icao24,
-                "callsign": passage.aircraft.callsign,
+                "callsign": passage.callsign,
                 "category": classify_aircraft(
                     passage.aircraft.icao_aircraft_class
                     or inferred.get(passage.aircraft.aircraft_type)

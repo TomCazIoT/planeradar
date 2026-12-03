@@ -188,7 +188,7 @@ aux calculs en mètres. Le rayon reste stocké séparément en mètres.
 | `Aircraft` | `tracking` | Aéronef vu (ICAO24, indicatif, métadonnées copiées) | Illimitée |
 | `AircraftMetadata` | `tracking` | Copie locale de la base aéronefs OpenSky | Remplacée à chaque import |
 | `AircraftLastState` | `tracking` | Dernière position connue, pour l'interpolation | Écrasée à chaque observation |
-| `Passage` | `tracking` | Passage dans le rayon d'un site (heures, statistiques) | Illimitée |
+| `Passage` | `tracking` | Passage dans le rayon d'un site (indicatif, heures, statistiques) | Illimitée |
 | `Position` | `tracking` | Positions d'un passage (dans le rayon, sortie, points interpolés) | Rétention réglable (90 j par défaut) après la fin du passage |
 | `TrackPoint` | `tracking` | Positions autour du site (rayon + marge) pour la carte | Comme `Position` si rattaché ; 1 h sinon |
 | `CollectionRun` | `collector` | Journal des collectes (statut, zones, quota) | Illimitée : sert au calcul des moyennes |

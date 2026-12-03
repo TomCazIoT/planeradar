@@ -6,7 +6,18 @@ Toutes les évolutions notables d'AirTracker sont décrites ici. Le format suit
 
 ## [Non publié]
 
+### Corrections
+
+- **Indicatif des passages** : il est enregistré sur chaque passage. Les passages
+  affichaient jusque-là le dernier indicatif reçu de l'avion, qui change d'un vol
+  à l'autre. Les passages antérieurs n'ont pas d'indicatif, faute de pouvoir le
+  reconstituer : leur code ICAO24 est affiché à la place. Migration
+  `tracking.0008`.
+
 ### Ajouts
+
+- **Fiche aéronef** : caractéristiques et passages d'un avion, accessible depuis
+  le tableau de bord, le journal et la fiche d'un passage.
 
 - **Sites** : désarchivage d'un site, dans la limite du nombre de sites.
 

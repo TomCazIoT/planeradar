@@ -436,6 +436,17 @@ button {
   overflow-wrap: anywhere;
 }
 
+.aircraft-link {
+  display: block;
+  width: fit-content;
+  text-decoration: underline;
+}
+
+.aircraft-meta {
+  flex-wrap: wrap;
+  margin: 0;
+}
+
 .link-button {
   padding: 0;
   color: inherit;

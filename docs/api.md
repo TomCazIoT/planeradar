@@ -33,7 +33,7 @@ Préfixe : `/api/`. Les réponses sont en JSON. Les listes sont paginées
 | `GET` | `/api/passages/{id}/` | Détail d'un passage, avec ses positions. |
 | `GET` | `/api/passages/{id}/positions/` | Positions d'un passage, dans l'ordre chronologique. |
 | `GET` | `/api/aircraft/` | Liste paginée des aéronefs (`search` sur ICAO24 ou indicatif). |
-| `GET` | `/api/aircraft/{icao24}/` | Détail d'un aéronef. |
+| `GET` | `/api/aircraft/{icao24}/` | Détail d'un aéronef, avec `category` (`key`, `label`, `inferred` : déduite du code type). |
 | `GET` | `/api/aircraft/{icao24}/passages/` | Passages d'un aéronef, paginés, du plus récent au plus ancien. |
 | `GET` | `/api/sites/{id}/passages/` | Passages d'un site, paginés, du plus récent au plus ancien. |
 | `GET` | `/api/sites/{id}/statistics/` | Statistiques de base d'un site. |
@@ -62,6 +62,11 @@ Filtres de `GET /api/passages/` : `site`, `icao24`, `callsign`, `status`
 `min_altitude`, `max_altitude` (mètres), `min_duration` (secondes), `ordering`
 (`started_at`, `ended_at`, `min_distance_m`, préfixés ou non de `-` ; défaut
 `-started_at`), `page`, `page_size`.
+
+`callsign` est l'indicatif reçu pendant le passage, et le filtre du même nom porte
+sur lui. Il est vide s'il n'a pas été reçu, ainsi que pour les passages
+enregistrés avant la migration `tracking.0008`. Le `callsign` d'un aéronef
+(`/api/aircraft/`) est le dernier reçu.
 
 Avec `status=OPEN`, chaque résultat inclut `latest_position`. Les passages
 exposent aussi `aircraft_manufacturer`, `aircraft_model`, `aircraft_type`
