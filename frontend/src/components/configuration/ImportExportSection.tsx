@@ -15,6 +15,7 @@ const SETTING_LABELS: Record<string, string> = {
   default_site_radius_m: "Rayon des nouveaux sites (m)",
   position_retention_days: "Rétention des positions (jours)",
   unlinked_track_retention_minutes: "Points sans passage (min)",
+  max_sites: "Nombre maximal de sites",
 };
 
 function errorMessage(error: unknown, fallback: string): string {

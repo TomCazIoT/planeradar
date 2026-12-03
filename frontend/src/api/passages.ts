@@ -54,6 +54,8 @@ export interface PassageFilters {
   status?: string;
   date_from?: string;
   date_to?: string;
+  /** Heure locale du début de passage (0 à 23). */
+  hour?: number;
   min_duration?: number;
 }
 
@@ -74,6 +76,7 @@ function setFilterParams(params: URLSearchParams, filters: PassageFilters): URLS
   if (filters.status) params.set("status", filters.status);
   if (filters.date_from) params.set("date_from", filters.date_from);
   if (filters.date_to) params.set("date_to", filters.date_to);
+  if (filters.hour !== undefined) params.set("hour", String(filters.hour));
   if (filters.min_duration) params.set("min_duration", String(filters.min_duration));
   return params;
 }

@@ -25,6 +25,7 @@ class AppSettings(models.Model):
     unlinked_track_retention_minutes = models.PositiveIntegerField(
         "conservation des points non rattachés (min)"
     )
+    max_sites = models.PositiveIntegerField("nombre maximal de sites", default=2)
     updated_at = models.DateTimeField("modifié le", auto_now=True)
     updated_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -43,6 +44,10 @@ class AppSettings(models.Model):
             models.CheckConstraint(
                 condition=models.Q(collection_interval_s__gte=10, collection_interval_s__lte=3600),
                 name="appsettings_interval_range",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(max_sites__gte=1, max_sites__lte=500),
+                name="appsettings_max_sites_range",
             ),
             models.CheckConstraint(
                 condition=models.Q(collection_margin_m__lte=50_000),

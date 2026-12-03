@@ -11,6 +11,20 @@ Toutes les évolutions notables d'AirTracker sont décrites ici. Le format suit
 - **Configuration** : saisie du client ID et du client secret OpenSky par un
   administrateur, sans redémarrage. Secret chiffré en base (nouvelle dépendance
   `cryptography`), prioritaire sur `.env`. Migration `system.0003`.
+- **Sites** : nombre maximal de sites non archivés, 2 par défaut, réglable dans
+  la Configuration. Les sites existants au-delà sont conservés. Migration
+  `system.0004`.
+- **Sites** : liste des sites archivés et suppression définitive d'un site avec
+  son historique, réservée aux administrateurs, après confirmation.
+
+### Améliorations
+
+- **Statistiques** : en vue jour, un clic sur une barre ouvre le journal filtré
+  sur cette heure (nouveau paramètre `hour` de `/api/passages/`).
+- **Catégories d'aéronefs** : quand la base OpenSky donne le code type sans la
+  classe OACI, la classe est déduite des appareils du même type (concordance de
+  95 % au moins). La donnée importée n'est pas modifiée. Migration
+  `tracking.0007`.
 
 ## [0.1.0] - Première publication
 

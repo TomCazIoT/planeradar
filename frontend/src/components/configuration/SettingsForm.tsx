@@ -46,8 +46,13 @@ const GROUPS: { title: string; fields: FieldDefinition[] }[] = [
     ],
   },
   {
-    title: "Valeurs par défaut",
+    title: "Sites",
     fields: [
+      {
+        name: "max_sites",
+        label: "Nombre maximal de sites",
+        help: "Chaque zone interrogée consomme du quota OpenSky à chaque collecte : à ajuster avec l'intervalle. Les sites non archivés comptent, actifs ou non ; baisser la limite n'en supprime aucun.",
+      },
       {
         name: "default_site_radius_m",
         label: "Rayon des nouveaux sites",

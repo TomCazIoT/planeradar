@@ -30,7 +30,7 @@ from django.db.models.functions import TruncHour
 
 from apps.collector.models import CollectionRun
 from apps.sites.models import Site
-from apps.tracking.aircraft_metadata import ICAO_AIRCRAFT_CLASS_PATTERN
+from apps.tracking.aircraft_metadata import ICAO_AIRCRAFT_CLASS_PATTERN, infer_classes
 from apps.tracking.models import Passage
 
 MAX_BUCKETS = 1000
@@ -171,13 +171,19 @@ def _passage_counts(
         passages = passages.filter(site=query.site)
     rows = (
         passages.annotate(hour=TruncHour("started_at", tzinfo=tz))
-        .values("hour", "aircraft__icao_aircraft_class")
+        .values("hour", "aircraft__icao_aircraft_class", "aircraft__aircraft_type")
         .annotate(count=Count("id"))
         .order_by()
     )
+    rows = list(rows)
+    inferred = infer_classes(
+        row["aircraft__aircraft_type"] for row in rows if not row["aircraft__icao_aircraft_class"]
+    )
     counts: dict[datetime, Counter[AircraftCategory]] = defaultdict(Counter)
     for row in rows:
-        category = classify_aircraft(row["aircraft__icao_aircraft_class"])
+        category = classify_aircraft(
+            row["aircraft__icao_aircraft_class"] or inferred.get(row["aircraft__aircraft_type"])
+        )
         counts[_wall_hour(row["hour"], tz)][category] += row["count"]
     return counts
 

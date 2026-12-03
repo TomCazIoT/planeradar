@@ -9,6 +9,7 @@ const SETTINGS = {
   default_site_radius_m: 1000,
   position_retention_days: 90,
   unlinked_track_retention_minutes: 60,
+  max_sites: 2,
 };
 
 function settingsResponse(canEdit: boolean, overrides: Partial<typeof SETTINGS> = {}) {
@@ -21,6 +22,7 @@ function settingsResponse(canEdit: boolean, overrides: Partial<typeof SETTINGS> 
       default_site_radius_m: { min: 1, max: 50000, unit: "m" },
       position_retention_days: { min: 1, max: 3650, unit: "jours" },
       unlinked_track_retention_minutes: { min: 5, max: 1440, unit: "min" },
+      max_sites: { min: 1, max: 500, unit: "sites" },
     },
     can_edit: canEdit,
     system: {

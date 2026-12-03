@@ -55,11 +55,31 @@ export default function PassagesPage() {
   );
 }
 
+/** Filtres portés par l'URL (ex. depuis les statistiques) ; les valeurs invalides sont ignorées. */
+function filtersFromUrl(params: URLSearchParams): PassageFilters {
+  const day = (name: string) => {
+    const value = params.get(name);
+    return value && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : undefined;
+  };
+  const integer = (name: string, min: number, max: number) => {
+    const raw = params.get(name);
+    const value = Number(raw);
+    return raw && Number.isInteger(value) && value >= min && value <= max ? value : undefined;
+  };
+  return {
+    date_from: day("date_from"),
+    date_to: day("date_to"),
+    hour: integer("hour", 0, 23),
+    site: integer("site", 1, Number.MAX_SAFE_INTEGER),
+  };
+}
+
 function PassageListView() {
+  const [searchParams] = useSearchParams();
   const { state: sitesState } = useSites();
   const sites = sitesState.status === "ready" ? sitesState.sites : [];
 
-  const [filters, setFilters] = useState<PassageFilters>({});
+  const [filters, setFilters] = useState<PassageFilters>(() => filtersFromUrl(searchParams));
   const [text, setText] = useState({ icao24: "", callsign: "" });
   const [page, setPage] = useState(1);
 
@@ -166,6 +186,25 @@ function PassageListView() {
               value={filters.date_to ?? ""}
               onChange={(event) => updateFilter({ date_to: event.target.value || undefined })}
             />
+          </div>
+          <div className="field">
+            <label htmlFor="filter-hour">Heure de début</label>
+            <select
+              id="filter-hour"
+              value={filters.hour ?? ""}
+              onChange={(event) =>
+                updateFilter({
+                  hour: event.target.value === "" ? undefined : Number(event.target.value),
+                })
+              }
+            >
+              <option value="">Toutes</option>
+              {Array.from({ length: 24 }, (_, hour) => (
+                <option key={hour} value={hour}>
+                  {hour} h – {hour + 1} h
+                </option>
+              ))}
+            </select>
           </div>
         </div>
       </section>

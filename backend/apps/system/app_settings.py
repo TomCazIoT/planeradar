@@ -25,6 +25,7 @@ BOUNDS: dict[str, Bounds] = {
     "default_site_radius_m": Bounds(1, 50_000, "m"),
     "position_retention_days": Bounds(1, 3650, "jours"),
     "unlinked_track_retention_minutes": Bounds(5, 1440, "min"),
+    "max_sites": Bounds(1, 500, "sites"),
 }
 
 EDITABLE_FIELDS = tuple(BOUNDS)
@@ -38,6 +39,7 @@ def default_values() -> dict[str, Any]:
         "default_site_radius_m": settings.DEFAULT_SITE_RADIUS_M,
         "position_retention_days": settings.POSITION_RETENTION_DAYS,
         "unlinked_track_retention_minutes": settings.UNLINKED_TRACK_RETENTION_MINUTES,
+        "max_sites": settings.MAX_SITES,
     }
 
 

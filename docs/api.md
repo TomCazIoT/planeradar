@@ -24,6 +24,8 @@ Préfixe : `/api/`. Les réponses sont en JSON. Les listes sont paginées
 | `GET` | `/api/sites/{id}/` | Détail d'un site, y compris archivé. |
 | `PATCH` | `/api/sites/{id}/` | Modification partielle. |
 | `DELETE` | `/api/sites/{id}/` | Archivage logique. Réponse `204`. |
+| `GET` | `/api/sites/{id}/permanent/` | Historique qui serait effacé (`passages`, `track_points`) ; superutilisateur. |
+| `DELETE` | `/api/sites/{id}/permanent/` | Suppression définitive du site et de son historique ; superutilisateur. |
 | `POST` | `/api/geocoding/search/` | Recherche explicite d'adresses. |
 | `GET` | `/api/system/collector/` | Dernière collecte terminée (statut, zones, quota restant) et `last_success_at`. |
 | `GET` | `/api/passages/` | Liste paginée des passages, filtrable (voir ci-dessous). |
@@ -54,7 +56,7 @@ trace interne ni secret.
 ### Passages
 
 Filtres de `GET /api/passages/` : `site`, `icao24`, `callsign`, `status`
-(`OPEN`, `CLOSED`, `INTERRUPTED`), `date_from`, `date_to` (jours `AAAA-MM-JJ`),
+(`OPEN`, `CLOSED`, `INTERRUPTED`), `date_from`, `date_to` (jours `AAAA-MM-JJ`), `hour` (heure locale du début, 0 à 23),
 `min_altitude`, `max_altitude` (mètres), `min_duration` (secondes), `ordering`
 (`started_at`, `ended_at`, `min_distance_m`, préfixés ou non de `-` ; défaut
 `-started_at`), `page`, `page_size`.
@@ -128,7 +130,9 @@ Règles :
 - `DELETE` archive le site (`archived_at`, `is_active=false`) sans supprimer
   son historique ;
 - les sites archivés restent consultables en détail mais sont exclus de la
-  liste par défaut.
+  liste par défaut ;
+- `DELETE …/permanent/` efface irréversiblement le site, ses passages, leurs
+  positions et ses points de trajectoire. Les aéronefs sont conservés.
 
 ### Géocodage
 
@@ -224,6 +228,11 @@ et leurs bornes :
 | `default_site_radius_m` | 1 à 50 000 |
 | `position_retention_days` | 1 à 3650, ou `null` (conservation illimitée) |
 | `unlinked_track_retention_minutes` | 5 à 1440 |
+| `max_sites` | 1 à 500 (2 par défaut) |
+
+`POST /api/sites/` et l'import renvoient `400` avec `detail` si la limite
+`max_sites` serait dépassée. Les sites non archivés comptent, actifs ou non.
+`max_sites` est facultatif dans un fichier importé.
 
 Hors bornes : `400` avec le champ en erreur. Sans droits : `403`.
 
@@ -334,6 +343,9 @@ Règles de calcul :
 - catégorie déduite de la classe ICAO de l'aéronef (`L2J`, `H1T`…) : `jet`,
   `turboprop`, `piston`, `helicopter`, `other` (autre descripteur valide :
   autogire, convertible, moteur électrique…) ou `unknown` (classe absente) ;
+  si la classe manque mais que le code type est connu, elle est déduite des
+  appareils du même type dans la base locale, quand au moins 95 % des classés
+  concordent (un seul exemple suffit) ; les trajectoires suivent la même règle ;
 - une heure est **collectée** si au moins une collecte `SUCCESS` ou `PARTIAL` a
   démarré pendant cette heure. Avec `site`, les heures antérieures à la
   création du site ne sont pas collectées. Une tranche sans heure collectée ne

@@ -25,6 +25,7 @@ export interface EditableSettings {
   /** `null` : conservation illimitée. */
   position_retention_days: number | null;
   unlinked_track_retention_minutes: number;
+  max_sites: number;
 }
 
 export type SettingName = keyof EditableSettings;

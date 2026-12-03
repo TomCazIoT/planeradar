@@ -3,7 +3,9 @@
 import logging
 from typing import Any
 
+from django.db import transaction
 from rest_framework import status, viewsets
+from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
 from rest_framework.request import Request
 from rest_framework.response import Response
@@ -17,6 +19,13 @@ from apps.sites.geocoding import (
 )
 from apps.sites.models import Site
 from apps.sites.serializers import GeocodingQuerySerializer, SiteSerializer
+from apps.sites.services import (
+    SiteLimitExceeded,
+    delete_site,
+    ensure_site_can_be_created,
+    site_history_counts,
+)
+from apps.system.permissions import IsSuperUser
 
 logger = logging.getLogger(__name__)
 
@@ -72,8 +81,24 @@ class SiteViewSet(viewsets.ModelViewSet):
 
         return queryset
 
+    @transaction.atomic
+    def perform_create(self, serializer: SiteSerializer) -> None:
+        try:
+            ensure_site_can_be_created()
+        except SiteLimitExceeded as exc:
+            raise ValidationError({"detail": str(exc)}) from exc
+        serializer.save()
+
     def perform_destroy(self, instance: Site) -> None:
         instance.archive()
+
+    @action(detail=True, methods=["get", "delete"], permission_classes=[IsSuperUser])
+    def permanent(self, request: Request, pk: str | None = None) -> Response:
+        """Suppression définitive (administrateurs) ; ``GET`` annonce ce qui serait perdu."""
+        site = self.get_object()
+        if request.method == "DELETE":
+            return Response(delete_site(site, user=request.user))
+        return Response(site_history_counts(site))
 
 
 class GeocodingSearchView(APIView):

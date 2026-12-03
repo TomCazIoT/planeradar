@@ -1,7 +1,23 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { MemoryRouter, useLocation } from "react-router-dom";
+
 import StatisticsPage from "./StatisticsPage";
+
+function Location() {
+  const { pathname, search } = useLocation();
+  return <output data-testid="location">{`${pathname}${search}`}</output>;
+}
+
+function renderPage(entry = "/statistiques") {
+  return render(
+    <MemoryRouter initialEntries={[entry]}>
+      <StatisticsPage />
+      <Location />
+    </MemoryRouter>,
+  );
+}
 
 const CATEGORIES = [
   { key: "jet", label: "Jet" },
@@ -91,7 +107,7 @@ describe("StatisticsPage", () => {
   it("affiche le mois en cours et les moyennes sur tout l'historique", async () => {
     const fetchMock = stubApi();
 
-    render(<StatisticsPage />);
+    renderPage();
 
     expect(await screen.findByText(/3 passages · 9 h de collecte/)).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "décembre 2026" })).toBeInTheDocument();
@@ -112,7 +128,7 @@ describe("StatisticsPage", () => {
 
   it("navigue entre les périodes et adapte le regroupement à la vue", async () => {
     const fetchMock = stubApi();
-    render(<StatisticsPage />);
+    renderPage();
     await screen.findByText(/3 passages/);
 
     fireEvent.click(screen.getByRole("button", { name: "Période précédente" }));
@@ -143,7 +159,7 @@ describe("StatisticsPage", () => {
 
   it("transmet le site et la période de calcul des moyennes", async () => {
     const fetchMock = stubApi();
-    render(<StatisticsPage />);
+    renderPage();
     await screen.findByRole("option", { name: "Domicile" });
 
     fireEvent.change(screen.getByLabelText("Site"), { target: { value: "1" } });
@@ -161,8 +177,31 @@ describe("StatisticsPage", () => {
   it("signale une erreur de chargement des moyennes", async () => {
     stubApi(jsonResponse({ detail: "Service indisponible." }, 503));
 
-    render(<StatisticsPage />);
+    renderPage();
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Service indisponible.");
+  });
+
+  it("ouvre le journal sur l'heure cliquée en vue jour, sauf si elle est vide", async () => {
+    stubApi(jsonResponse(PROFILE));
+    // Les tranches du bouchon sont journalières : le 1er décembre porte 3 passages à 0 h.
+    renderPage("/statistiques?vue=day&jour=2026-12-01&site=1");
+    expect(screen.getByRole("heading", { name: "mardi 1 décembre 2026" })).toBeInTheDocument();
+    await screen.findByText(/3 passages/);
+
+    fireEvent.click(screen.getAllByRole("button", { name: "Afficher les données" })[0]);
+    fireEvent.click(screen.getByRole("button", { name: "0 h – 1 h" }));
+
+    expect(screen.getByTestId("location")).toHaveTextContent(
+      "/passages?date_from=2026-12-01&date_to=2026-12-01&hour=0&site=1",
+    );
+  });
+
+  it("n'ouvre rien pour une heure sans passage", async () => {
+    stubApi();
+    renderPage("/statistiques?vue=day&jour=2026-11-30");
+    await screen.findByText("Aucune collecte réussie sur cette période.");
+
+    expect(screen.queryByRole("button", { name: "0 h – 1 h" })).not.toBeInTheDocument();
   });
 });

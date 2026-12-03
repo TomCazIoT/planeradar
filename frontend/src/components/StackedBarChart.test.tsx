@@ -111,4 +111,26 @@ describe("StackedBarChart", () => {
     expect(onBarClick).toHaveBeenCalledTimes(1);
     expect(onBarClick).toHaveBeenCalledWith(0);
   });
+
+  it("n'ouvre pas une tranche marquée comme non cliquable", () => {
+    const onBarClick = vi.fn();
+    const { container } = render(
+      <StackedBarChart
+        title="Passages par heure"
+        series={SERIES}
+        bars={[{ ...BARS[0], clickable: false }]}
+        valueLabel="Passages"
+        bucketLabel="Heure"
+        onBarClick={onBarClick}
+        clickHint="Cliquer pour voir le journal"
+      />,
+    );
+
+    const hit = container.querySelector(".chart-hit")!;
+    fireEvent.mouseEnter(hit);
+    fireEvent.click(hit);
+
+    expect(screen.queryByText("Cliquer pour voir le journal")).not.toBeInTheDocument();
+    expect(onBarClick).not.toHaveBeenCalled();
+  });
 });

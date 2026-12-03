@@ -48,10 +48,11 @@ function toRelativePath(url: string): string {
   }
 }
 
-/** Charge tous les sites non archivés, page par page, dans la limite de sécurité. */
-export async function fetchSites(signal?: AbortSignal): Promise<Site[]> {
+/** Charge tous les sites, page par page, dans la limite de sécurité. */
+export async function fetchSites(signal?: AbortSignal, includeArchived = false): Promise<Site[]> {
   const sites: Site[] = [];
-  let path: string | null = "/api/sites/?page_size=100";
+  let path: string | null =
+    `/api/sites/?page_size=100${includeArchived ? "&include_archived=true" : ""}`;
   let pageCount = 0;
 
   while (path && pageCount < 20) {
@@ -76,6 +77,21 @@ export function updateSite(id: number, input: Partial<SiteInput>): Promise<Site>
 
 export function archiveSite(id: number): Promise<void> {
   return apiRequest<void>(`/api/sites/${id}/`, { method: "DELETE" });
+}
+
+/** Historique qui disparaît avec un site supprimé définitivement. */
+export interface SiteHistory {
+  passages: number;
+  track_points: number;
+}
+
+export function fetchSiteHistory(id: number): Promise<SiteHistory> {
+  return apiRequest<SiteHistory>(`/api/sites/${id}/permanent/`);
+}
+
+/** Supprime définitivement le site et son historique (administrateurs). */
+export function deleteSite(id: number): Promise<SiteHistory> {
+  return apiRequest<SiteHistory>(`/api/sites/${id}/permanent/`, { method: "DELETE" });
 }
 
 export async function searchAddresses(query: string): Promise<GeocodingResult[]> {

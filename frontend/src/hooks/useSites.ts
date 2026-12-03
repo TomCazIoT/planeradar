@@ -6,7 +6,7 @@ export type SitesState =
   { status: "loading" } | { status: "ready"; sites: Site[] } | { status: "error"; message: string };
 
 /** Charge la liste des sites et permet de la rafraîchir. */
-export function useSites() {
+export function useSites({ includeArchived = false } = {}) {
   const [state, setState] = useState<SitesState>({ status: "loading" });
   const [reloadToken, setReloadToken] = useState(0);
 
@@ -15,7 +15,7 @@ export function useSites() {
 
     const load = async () => {
       try {
-        const sites = await fetchSites(controller.signal);
+        const sites = await fetchSites(controller.signal, includeArchived);
         setState({ status: "ready", sites });
       } catch (error) {
         if (controller.signal.aborted) {
@@ -31,7 +31,7 @@ export function useSites() {
     void load();
 
     return () => controller.abort();
-  }, [reloadToken]);
+  }, [reloadToken, includeArchived]);
 
   return {
     state,

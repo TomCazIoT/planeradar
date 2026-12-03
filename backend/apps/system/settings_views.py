@@ -8,10 +8,12 @@ from django.conf import settings
 from django.utils import timezone
 from django.utils.decorators import method_decorator
 from django.views.decorators.debug import sensitive_post_parameters
+from rest_framework.exceptions import ValidationError
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.sites.services import SiteLimitExceeded
 from apps.system import data_admin
 from apps.system.app_settings import BOUNDS, default_values, get_app_settings
 from apps.system.opensky_credentials import (
@@ -131,10 +133,13 @@ class ImportView(APIView):
             "include_settings": options["include_settings"],
             "include_sites": options["include_sites"],
         }
-        if options["dry_run"]:
-            plan = data_admin.plan_import(options["data"], **kwargs)
-        else:
-            plan = data_admin.apply_import(options["data"], user=request.user, **kwargs)
+        try:
+            if options["dry_run"]:
+                plan = data_admin.plan_import(options["data"], **kwargs)
+            else:
+                plan = data_admin.apply_import(options["data"], user=request.user, **kwargs)
+        except SiteLimitExceeded as exc:
+            raise ValidationError({"detail": str(exc)}) from exc
         return Response({"applied": not options["dry_run"], **plan.as_dict()})
 
 

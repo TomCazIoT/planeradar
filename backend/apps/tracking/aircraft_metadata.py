@@ -14,6 +14,7 @@ import requests
 from django.conf import settings
 from django.core.cache import cache
 from django.db import transaction
+from django.db.models import Count
 from django.utils import timezone
 
 from apps.tracking.models import Aircraft, AircraftMetadata
@@ -36,6 +37,8 @@ ICAO24_PATTERN = re.compile(r"[0-9a-f]{6}")
 # Descripteur ICAO : voilure (lettre), nombre de moteurs (chiffre ou C), motorisation (lettre).
 ICAO_AIRCRAFT_CLASS_PATTERN = re.compile(r"[A-Z][0-9C][A-Z]")
 BATCH_SIZE = 1000
+# Part minimale des appareils classés d'un même code type pour en déduire la classe.
+TYPE_CLASS_MIN_SHARE = 0.95
 DOWNLOAD_TIMEOUT = (10, 60)  # connexion, lecture (secondes)
 ETAG_CACHE_KEY = "aircraft-db:etag"
 
@@ -63,6 +66,34 @@ def apply_metadata(aircraft: Aircraft, metadata: AircraftMetadata) -> list[str]:
             setattr(aircraft, name, value)
             changed.append(name)
     return changed
+
+
+def infer_classes(type_codes: Iterable[str]) -> dict[str, str]:
+    """Classe OACI la plus probable de chaque code type, d'après la base locale.
+
+    Sert aux appareils dont la base OpenSky donne le code type mais pas la classe.
+    Un code type n'est retenu que si ses appareils classés concordent à
+    ``TYPE_CLASS_MIN_SHARE`` près, quel que soit leur nombre. Rien n'est écrit.
+    """
+    codes = {code for code in type_codes if code}
+    if not codes:
+        return {}
+    rows = (
+        AircraftMetadata.objects.filter(aircraft_type__in=codes)
+        .exclude(icao_aircraft_class="")
+        .values("aircraft_type", "icao_aircraft_class")
+        .annotate(count=Count("pk"))
+        .order_by()
+    )
+    by_type: dict[str, dict[str, int]] = {}
+    for row in rows:
+        by_type.setdefault(row["aircraft_type"], {})[row["icao_aircraft_class"]] = row["count"]
+    inferred = {}
+    for code, counts in by_type.items():
+        best = max(counts, key=lambda name: counts[name])
+        if counts[best] >= TYPE_CLASS_MIN_SHARE * sum(counts.values()):
+            inferred[code] = best
+    return inferred
 
 
 def _parse_row(row: dict[str, str | None], report: ImportReport) -> AircraftMetadata | None:
