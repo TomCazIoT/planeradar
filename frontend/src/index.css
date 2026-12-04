@@ -580,6 +580,39 @@ button {
   border-color: var(--color-primary);
 }
 
+.passage-filters .field {
+  margin-bottom: 0;
+}
+
+.passage-filter-row,
+.passage-filter-advanced-grid {
+  display: grid;
+  gap: var(--space-3) var(--space-4);
+}
+
+.passage-filter-row {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.passage-filter-advanced {
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border);
+}
+
+.passage-filter-advanced summary {
+  width: fit-content;
+  color: var(--color-primary);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.passage-filter-advanced-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: var(--space-3);
+}
+
 .login-page {
   display: grid;
   min-height: 100vh;
@@ -879,6 +912,14 @@ button {
     gap: 0;
   }
 
+  .passage-filter-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .passage-filter-advanced-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .sidebar {
     position: static;
     height: auto;
@@ -913,6 +954,11 @@ button {
 }
 
 @media (max-width: 560px) {
+  .passage-filter-row,
+  .passage-filter-advanced-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .brand-text span {
     display: none;
   }

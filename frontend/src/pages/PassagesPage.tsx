@@ -82,6 +82,10 @@ function PassageListView() {
   const [filters, setFilters] = useState<PassageFilters>(() => filtersFromUrl(searchParams));
   const [text, setText] = useState({ icao24: "", callsign: "" });
   const [page, setPage] = useState(1);
+  const hasAdvancedFilters = Boolean(
+    filters.date_from || filters.date_to || filters.hour !== undefined,
+  );
+  const [advancedFiltersOpen, setAdvancedFiltersOpen] = useState(hasAdvancedFilters);
 
   // Les champs texte n'interrogent l'API qu'une fois la frappe terminée.
   useEffect(() => {
@@ -111,8 +115,8 @@ function PassageListView() {
 
   return (
     <>
-      <section className="card">
-        <div className="form-grid">
+      <section className="card passage-filters" aria-label="Filtres des passages">
+        <div className="passage-filter-row">
           <div className="field">
             <label htmlFor="filter-site">Site</label>
             <select
@@ -169,44 +173,54 @@ function PassageListView() {
               placeholder="DLH123"
             />
           </div>
-          <div className="field">
-            <label htmlFor="filter-from">Du</label>
-            <input
-              id="filter-from"
-              type="date"
-              value={filters.date_from ?? ""}
-              onChange={(event) => updateFilter({ date_from: event.target.value || undefined })}
-            />
-          </div>
-          <div className="field">
-            <label htmlFor="filter-to">Au</label>
-            <input
-              id="filter-to"
-              type="date"
-              value={filters.date_to ?? ""}
-              onChange={(event) => updateFilter({ date_to: event.target.value || undefined })}
-            />
-          </div>
-          <div className="field">
-            <label htmlFor="filter-hour">Heure de début</label>
-            <select
-              id="filter-hour"
-              value={filters.hour ?? ""}
-              onChange={(event) =>
-                updateFilter({
-                  hour: event.target.value === "" ? undefined : Number(event.target.value),
-                })
-              }
-            >
-              <option value="">Toutes</option>
-              {Array.from({ length: 24 }, (_, hour) => (
-                <option key={hour} value={hour}>
-                  {hour} h – {hour + 1} h
-                </option>
-              ))}
-            </select>
-          </div>
         </div>
+
+        <details
+          className="passage-filter-advanced"
+          open={advancedFiltersOpen}
+          onToggle={(event) => setAdvancedFiltersOpen(event.currentTarget.open)}
+        >
+          <summary>Plus de filtres</summary>
+          <div className="passage-filter-advanced-grid">
+            <div className="field">
+              <label htmlFor="filter-from">Du</label>
+              <input
+                id="filter-from"
+                type="date"
+                value={filters.date_from ?? ""}
+                onChange={(event) => updateFilter({ date_from: event.target.value || undefined })}
+              />
+            </div>
+            <div className="field">
+              <label htmlFor="filter-to">Au</label>
+              <input
+                id="filter-to"
+                type="date"
+                value={filters.date_to ?? ""}
+                onChange={(event) => updateFilter({ date_to: event.target.value || undefined })}
+              />
+            </div>
+            <div className="field">
+              <label htmlFor="filter-hour">Heure de début</label>
+              <select
+                id="filter-hour"
+                value={filters.hour ?? ""}
+                onChange={(event) =>
+                  updateFilter({
+                    hour: event.target.value === "" ? undefined : Number(event.target.value),
+                  })
+                }
+              >
+                <option value="">Toutes</option>
+                {Array.from({ length: 24 }, (_, hour) => (
+                  <option key={hour} value={hour}>
+                    {hour} h – {hour + 1} h
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+        </details>
       </section>
 
       <section className="card" aria-labelledby="journal-title">
