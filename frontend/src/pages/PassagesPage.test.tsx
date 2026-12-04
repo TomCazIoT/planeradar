@@ -141,5 +141,6 @@ describe("PassagesPage, filtres portés par l'URL", () => {
     expect(url).toContain("site=1");
     expect(url).not.toContain("date_to");
     expect(screen.getByLabelText("Heure de début")).toHaveValue("0");
+    expect(screen.getByText("Plus de filtres").closest("details")).toHaveAttribute("open");
   });
 });
