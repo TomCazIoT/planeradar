@@ -6,6 +6,17 @@ Toutes les évolutions notables d'AirTracker sont décrites ici. Le format suit
 
 ## [Non publié]
 
+### Modifications
+
+- **Frontend** : passage à Node 26 pour l'image Docker (`node:26.14.0-bookworm-slim`)
+  et la CI, qui utilisaient jusqu'ici Node 24. Les types `@types/node` suivent
+  (24.10.1 → 26.6.11).
+- **Dépendances** du frontend : passage à Vite 8 (`vite` 7.3.8 → 8.4.1) et
+  mises à jour mineures (`lucide-react` 1.88.0, `@testing-library/user-event`
+  14.6.14, `prettier` 3.10.2).
+- **Dépendances** du backend : mises à jour correctives (Django 5.2.20,
+  `cryptography` 51.0.1, `coverage` 7.18.0).
+
 ## [1.0.0] - 2026-12-03
 
 ### Ajouts

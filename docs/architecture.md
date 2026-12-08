@@ -241,7 +241,7 @@ Toutes les images de base sont multi-architectures :
 - `postgres:17.12-bookworm` (dérivée avec PostGIS)
 - `redis:8.2.11-bookworm`
 - `nginx:1.30.8-alpine`
-- `node:24.22.3-bookworm-slim`
+- `node:26.14.0-bookworm-slim`
 
 Le build doit être validé sur ARM64 avant de déclarer le MVP compatible
 Raspberry Pi. La phase 7 couvre ce test sur matériel réel ou via QEMU.

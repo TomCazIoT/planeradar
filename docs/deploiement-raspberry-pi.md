@@ -12,7 +12,7 @@
 Les images sont basées sur des bases multi-architecture :
 
 - backend : `python:3.13-slim-trixie`
-- frontend : `node:24.22.3-bookworm-slim` puis `nginx:1.30.8-alpine`
+- frontend : `node:26.14.0-bookworm-slim` puis `nginx:1.30.8-alpine`
 - base de données : `postgres:17.12-bookworm` + PostGIS
 - cache : `redis:8.2.11-bookworm`
 

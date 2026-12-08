@@ -65,7 +65,7 @@ make down             # arrêt sans perte de données
 make migrate          # migrations Django
 make makemigrations   # nouvelles migrations, écrites dans backend/
 make test-backend     # tests backend (image de test, service « tests »)
-make test-frontend    # tests frontend (Node 24 requis)
+make test-frontend    # tests frontend (Node 26 requis)
 make check            # lint + tests backend et frontend
 ```
 

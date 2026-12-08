@@ -73,7 +73,7 @@ test-backend: .env ## Lance les tests backend (image de test, service tests)
 	docker compose build tests
 	docker compose run --rm tests
 
-test-frontend: ## Lance les tests frontend (Node 24 requis)
+test-frontend: ## Lance les tests frontend (Node 26 requis)
 	cd frontend && npm ci && npm test
 
 lint-backend: .env ## Vérifie le style et le lint Python
