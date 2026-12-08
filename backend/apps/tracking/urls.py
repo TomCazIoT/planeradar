@@ -4,6 +4,7 @@ from django.urls import path
 
 from apps.tracking.views import (
     AircraftViewSet,
+    HeatmapStatisticsView,
     PassageViewSet,
     ProfileStatisticsView,
     SitePassagesView,
@@ -32,4 +33,5 @@ urlpatterns = [
     path("sites/<int:site_id>/tracks/", SiteTracksView.as_view(), name="site-tracks"),
     path("statistics/timeline/", TimelineStatisticsView.as_view(), name="statistics-timeline"),
     path("statistics/profile/", ProfileStatisticsView.as_view(), name="statistics-profile"),
+    path("statistics/heatmap/", HeatmapStatisticsView.as_view(), name="statistics-heatmap"),
 ]

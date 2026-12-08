@@ -1,7 +1,9 @@
 import {
+  fetchHeatmap,
   fetchProfile,
   fetchTimeline,
   type Granularity,
+  type HeatmapStatistics,
   type ProfilePeriod,
   type ProfileStatistics,
   type StatisticsFilters,
@@ -28,5 +30,14 @@ export function useProfileStatistics(
   return useAbortableRequest(
     period === null ? null : (signal) => fetchProfile(filters, period, signal),
     JSON.stringify([filters, period]),
+  );
+}
+
+export function useHeatmapStatistics(
+  filters: StatisticsFilters | null,
+): StatisticsState<HeatmapStatistics> {
+  return useAbortableRequest(
+    filters === null ? null : (signal) => fetchHeatmap(filters, signal),
+    JSON.stringify(filters),
   );
 }

@@ -6,6 +6,7 @@ import {
   deleteSite,
   fetchSiteHistory,
   fetchSiteOptions,
+  restoreSite,
   updateSite,
   type Site,
 } from "../api/sites";
@@ -51,6 +52,19 @@ export default function SitesPage() {
       reload();
     } catch (error) {
       setActionError(error instanceof Error ? error.message : "La modification du site a échoué.");
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleRestore = async (site: Site) => {
+    setBusyId(site.id);
+    setActionError(null);
+    try {
+      await restoreSite(site.id);
+      reload();
+    } catch (error) {
+      setActionError(error instanceof Error ? error.message : "Le désarchivage du site a échoué.");
     } finally {
       setBusyId(null);
     }
@@ -292,7 +306,19 @@ export default function SitesPage() {
                     <dd>{new Date(site.archived_at as string).toLocaleDateString("fr-FR")}</dd>
                   </div>
                 </dl>
-                <div className="site-actions">{deleteButton(site)}</div>
+                <div className="site-actions">
+                  <button
+                    type="button"
+                    className="button button--secondary"
+                    aria-label={`Désarchiver ${site.name}`}
+                    aria-describedby={limitReached ? "site-limit" : undefined}
+                    onClick={() => void handleRestore(site)}
+                    disabled={busyId === site.id || limitReached}
+                  >
+                    Désarchiver
+                  </button>
+                  {deleteButton(site)}
+                </div>
               </li>
             ))}
           </ul>

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
 import type {
@@ -10,9 +10,12 @@ import type {
 import ChoiceGroup from "../components/ChoiceGroup";
 import PeriodNavigator from "../components/PeriodNavigator";
 import StackedBarChart, { type ChartBar } from "../components/StackedBarChart";
+import WeekHeatmap from "../components/WeekHeatmap";
+import YearCalendar from "../components/YearCalendar";
 import { displayedData } from "../hooks/useAbortableRequest";
 import { useSites } from "../hooks/useSites";
 import {
+  useHeatmapStatistics,
   useProfileStatistics,
   useTimelineStatistics,
   type StatisticsState,
@@ -49,6 +52,9 @@ const BUCKET_HEADERS: Record<CalendarView, string> = {
   year: "Mois",
 };
 
+/** Profils en barres, et la carte de chaleur qui croise jour et heure. */
+type ProfileView = ProfilePeriod | "heatmap";
+
 const PROFILE_PERIODS: { value: ProfilePeriod; label: string; description: string }[] = [
   {
     value: "day",
@@ -65,6 +71,11 @@ const PROFILE_PERIODS: { value: ProfilePeriod; label: string; description: strin
     label: "Année type",
     description: "Nombre moyen de passages par jour, pour chaque mois.",
   },
+];
+
+const PROFILE_VIEWS: { value: ProfileView; label: string }[] = [
+  ...PROFILE_PERIODS,
+  { value: "heatmap", label: "Jour × heure" },
 ];
 
 type ProfileRange = "30d" | "12m" | "all";
@@ -240,7 +251,8 @@ export default function StatisticsPage() {
   const [siteId, setSiteId] = useState<number | null>(initial.siteId);
   const [view, setView] = useState<CalendarView>(initial.view ?? "month");
   const [anchor, setAnchor] = useState(initial.day ?? today);
-  const [profilePeriod, setProfilePeriod] = useState<ProfilePeriod>("week");
+  const [profileView, setProfileView] = useState<ProfileView>("week");
+  const timelineRef = useRef<HTMLElement>(null);
   const [profileRange, setProfileRange] = useState<ProfileRange>("all");
 
   const [dateFrom, dateTo] = periodRange(view, anchor);
@@ -250,7 +262,10 @@ export default function StatisticsPage() {
     dateTo: today,
     siteId,
   };
-  const profile = useProfileStatistics(profileFilters, profilePeriod);
+  const showHeatmap = profileView === "heatmap";
+  const profile = useProfileStatistics(profileFilters, showHeatmap ? null : profileView);
+  const heatmap = useHeatmapStatistics(showHeatmap ? profileFilters : null);
+  const heatmapData = displayedData(heatmap);
   const timelineData = displayedData(timeline);
   const profileData = displayedData(profile);
 
@@ -261,6 +276,12 @@ export default function StatisticsPage() {
   function openPeriod(nextView: CalendarView, day: string) {
     setView(nextView);
     setAnchor(periodStart(nextView, day));
+  }
+
+  /** Depuis le calendrier : affiche le jour dans l'évolution et y ramène la page. */
+  function openCalendarDay(day: string) {
+    openPeriod("day", day);
+    timelineRef.current?.focus();
   }
 
   function openJournal(day: string, hour: number) {
@@ -308,7 +329,12 @@ export default function StatisticsPage() {
         </div>
       </header>
 
-      <section className="card" aria-labelledby="statistics-timeline-title">
+      <section
+        className="card"
+        aria-labelledby="statistics-timeline-title"
+        ref={timelineRef}
+        tabIndex={-1}
+      >
         <div className="card-header">
           <h2 id="statistics-timeline-title">Évolution des passages</h2>
           <ChoiceGroup
@@ -339,14 +365,16 @@ export default function StatisticsPage() {
         )}
       </section>
 
+      <YearCalendar siteId={siteId} today={today} onOpenDay={openCalendarDay} />
+
       <section className="card" aria-labelledby="statistics-profile-title">
         <div className="card-header">
           <h2 id="statistics-profile-title">Profils moyens</h2>
           <ChoiceGroup
             label="Profil"
-            options={PROFILE_PERIODS}
-            value={profilePeriod}
-            onChange={setProfilePeriod}
+            options={PROFILE_VIEWS}
+            value={profileView}
+            onChange={setProfileView}
           />
         </div>
         <div className="profile-range">
@@ -358,10 +386,19 @@ export default function StatisticsPage() {
             onChange={setProfileRange}
           />
         </div>
-        <RequestStatus state={profile} label="des moyennes" />
-        {profileData && (
+        {showHeatmap ? (
+          <RequestStatus state={heatmap} label="des moyennes" />
+        ) : (
+          <RequestStatus state={profile} label="des moyennes" />
+        )}
+        {!showHeatmap && profileData && (
           <div aria-busy={profile.status === "loading"} className="statistics-result">
             <ProfileChart data={profileData} />
+          </div>
+        )}
+        {showHeatmap && heatmapData && (
+          <div aria-busy={heatmap.status === "loading"} className="statistics-result">
+            <WeekHeatmap data={heatmapData} />
           </div>
         )}
       </section>

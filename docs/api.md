@@ -24,6 +24,7 @@ Préfixe : `/api/`. Les réponses sont en JSON. Les listes sont paginées
 | `GET` | `/api/sites/{id}/` | Détail d'un site, y compris archivé. |
 | `PATCH` | `/api/sites/{id}/` | Modification partielle. |
 | `DELETE` | `/api/sites/{id}/` | Archivage logique. Réponse `204`. |
+| `POST` | `/api/sites/{id}/restore/` | Désarchive le site et le remet actif ; `400` si la limite est atteinte ou s'il n'est pas archivé. |
 | `GET` | `/api/sites/{id}/permanent/` | Historique qui serait effacé (`passages`, `track_points`). |
 | `DELETE` | `/api/sites/{id}/permanent/` | Suppression définitive du site et de son historique. |
 | `POST` | `/api/geocoding/search/` | Recherche explicite d'adresses. |
@@ -32,13 +33,14 @@ Préfixe : `/api/`. Les réponses sont en JSON. Les listes sont paginées
 | `GET` | `/api/passages/{id}/` | Détail d'un passage, avec ses positions. |
 | `GET` | `/api/passages/{id}/positions/` | Positions d'un passage, dans l'ordre chronologique. |
 | `GET` | `/api/aircraft/` | Liste paginée des aéronefs (`search` sur ICAO24 ou indicatif). |
-| `GET` | `/api/aircraft/{icao24}/` | Détail d'un aéronef. |
+| `GET` | `/api/aircraft/{icao24}/` | Détail d'un aéronef, avec `category` (`key`, `label`, `inferred` : déduite du code type). |
 | `GET` | `/api/aircraft/{icao24}/passages/` | Passages d'un aéronef, paginés, du plus récent au plus ancien. |
 | `GET` | `/api/sites/{id}/passages/` | Passages d'un site, paginés, du plus récent au plus ancien. |
 | `GET` | `/api/sites/{id}/statistics/` | Statistiques de base d'un site. |
 | `GET` | `/api/sites/{id}/tracks/` | Trajectoires des passages d'un site sur une période (366 jours au plus). |
 | `GET` | `/api/statistics/timeline/` | Passages par tranche (heure, jour, semaine, mois) et par catégorie d'aéronef. |
 | `GET` | `/api/statistics/profile/` | Nombre moyen de passages par heure, jour de la semaine ou mois. |
+| `GET` | `/api/statistics/heatmap/` | Nombre moyen de passages par heure, pour chaque jour de semaine et heure. |
 
 Toutes les routes API, sauf `/api/health/` et les routes de session, CSRF et
 connexion, exigent une session authentifiée. La connexion utilise les comptes
@@ -61,6 +63,11 @@ Filtres de `GET /api/passages/` : `site`, `icao24`, `callsign`, `status`
 `min_altitude`, `max_altitude` (mètres), `min_duration` (secondes), `ordering`
 (`started_at`, `ended_at`, `min_distance_m`, préfixés ou non de `-` ; défaut
 `-started_at`), `page`, `page_size`.
+
+`callsign` est l'indicatif reçu pendant le passage, et le filtre du même nom porte
+sur lui. Il est vide s'il n'a pas été reçu, ainsi que pour les passages
+enregistrés avant la migration `tracking.0008`. Le `callsign` d'un aéronef
+(`/api/aircraft/`) est le dernier reçu.
 
 Avec `status=OPEN`, chaque résultat inclut `latest_position`. Les passages
 exposent aussi `aircraft_manufacturer`, `aircraft_model`, `aircraft_type`
@@ -262,7 +269,7 @@ Export (`GET /api/system/export/`, en-tête `Content-Disposition: attachment`) :
   "format": "airtracker-config",
   "version": 1,
   "exported_at": "2026-12-02T10:00:00+00:00",
-  "app_version": "0.1.0",
+  "app_version": "1.0.0",
   "settings": { "collection_interval_s": 60, "…": "…" },
   "sites": [
     {
@@ -424,6 +431,26 @@ GET /api/statistics/profile/?period=week&date_from=2026-11-01&date_to=2026-11-30
       "average": 8.0,
       "averages": { "jet": 8.0 }
     }
+  ]
+}
+```
+
+```http
+GET /api/statistics/heatmap/?date_from=2026-11-01&date_to=2026-11-30
+```
+
+Mêmes paramètres que les profils, sans `period`. La réponse contient toujours
+168 créneaux (jour de semaine 1 = lundi, heure locale 0 à 23). `average` =
+passages ÷ heures collectées du créneau ; `null` si le créneau n'a jamais été
+collecté, `0` s'il l'a été sans passage.
+
+```json
+{
+  "unit": "per_hour",
+  "timezone": "Europe/Paris",
+  "collected_hours": 312,
+  "cells": [
+    { "weekday": 2, "hour": 10, "total": 3, "collected_hours": 2, "average": 1.5 }
   ]
 }
 ```

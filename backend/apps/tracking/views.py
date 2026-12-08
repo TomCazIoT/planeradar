@@ -17,6 +17,7 @@ from apps.sites.models import Site
 from apps.tracking import statistics, tracks
 from apps.tracking.models import Aircraft, Passage, Position
 from apps.tracking.serializers import (
+    AircraftDetailSerializer,
     AircraftSerializer,
     OpenPassageSerializer,
     PassageDetailSerializer,
@@ -24,6 +25,7 @@ from apps.tracking.serializers import (
     PassageSerializer,
     PositionSerializer,
     ProfileQuerySerializer,
+    StatisticsQuerySerializer,
     TimelineQuerySerializer,
     TracksQuerySerializer,
 )
@@ -48,7 +50,7 @@ class PassageViewSet(viewsets.ReadOnlyModelViewSet):
         if params.get("icao24"):
             queryset = queryset.filter(aircraft__icao24__iexact=params["icao24"])
         if params.get("callsign"):
-            queryset = queryset.filter(aircraft__callsign__icontains=params["callsign"])
+            queryset = queryset.filter(callsign__icontains=params["callsign"])
         if "status" in params:
             queryset = queryset.filter(status=params["status"])
             if params["status"] == Passage.STATUS_OPEN:
@@ -100,6 +102,9 @@ class AircraftViewSet(viewsets.ReadOnlyModelViewSet):
     queryset = Aircraft.objects.all()
     serializer_class = AircraftSerializer
     lookup_field = "icao24"
+
+    def get_serializer_class(self):
+        return AircraftDetailSerializer if self.action == "retrieve" else AircraftSerializer
 
     def get_queryset(self):
         queryset = Aircraft.objects.all()
@@ -194,6 +199,15 @@ class ProfileStatisticsView(APIView):
         serializer.is_valid(raise_exception=True)
         period = statistics.ProfilePeriod(serializer.validated_data["period"])
         return Response(statistics.build_profile(serializer.to_query(), period))
+
+
+class HeatmapStatisticsView(APIView):
+    """Passages moyens par jour de semaine et heure de la journée."""
+
+    def get(self, request: Request) -> Response:
+        serializer = StatisticsQuerySerializer(data=request.query_params)
+        serializer.is_valid(raise_exception=True)
+        return Response(statistics.build_heatmap(serializer.to_query()))
 
 
 class SiteTracksView(APIView):

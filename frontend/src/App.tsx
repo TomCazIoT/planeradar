@@ -11,6 +11,7 @@ import ServiceStatusPage from "./pages/ServiceStatusPage";
 
 // Pages chargées à la demande : le premier affichage reste léger.
 const AccountPage = lazy(() => import("./pages/AccountPage"));
+const AircraftPage = lazy(() => import("./pages/AircraftPage"));
 const UsersPage = lazy(() => import("./pages/UsersPage"));
 const ConfigurationPage = lazy(() => import("./pages/ConfigurationPage"));
 const PassageDetailPage = lazy(() => import("./pages/PassageDetailPage"));
@@ -90,6 +91,7 @@ export default function App() {
             <Route path="/sites" element={<SitesPage />} />
             <Route path="/passages" element={<PassagesPage />} />
             <Route path="/passages/:id" element={<PassageDetailPage />} />
+            <Route path="/aeronefs/:icao24" element={<AircraftPage />} />
             <Route path="/statistiques" element={<StatisticsPage />} />
             <Route path="/etat-du-service" element={<ServiceStatusPage />} />
             <Route path="/mon-mot-de-passe" element={<AccountPage />} />

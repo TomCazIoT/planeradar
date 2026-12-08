@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
 import { fetchPassagePage, type Passage, type PassageFilters } from "../api/passages";
+import AircraftLink from "../components/AircraftLink";
 import ChoiceGroup from "../components/ChoiceGroup";
 import Pagination from "../components/Pagination";
 import PassageTracksView from "../components/PassageTracksView";
@@ -274,9 +275,9 @@ function PassageListView() {
                         <Link to={`/passages/${passage.id}`} className="row-link">
                           {passage.callsign || passage.icao24}
                         </Link>
-                        {passage.callsign && (
-                          <span className="cell-secondary tabular">{passage.icao24}</span>
-                        )}
+                        <AircraftLink icao24={passage.icao24}>
+                          {passage.callsign ? passage.icao24 : "Fiche aéronef"}
+                        </AircraftLink>
                       </td>
                       <td className="tabular nowrap">
                         {formatDateTime(passage.started_at)}

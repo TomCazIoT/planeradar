@@ -6,6 +6,7 @@ from rest_framework import serializers
 
 from apps.sites.models import Site
 from apps.tracking import statistics, tracks
+from apps.tracking.aircraft_metadata import infer_classes
 from apps.tracking.models import Aircraft, Passage, Position
 
 
@@ -23,6 +24,28 @@ class AircraftSerializer(serializers.ModelSerializer):
             "created_at",
             "updated_at",
         )
+
+
+class AircraftDetailSerializer(AircraftSerializer):
+    """Fiche d'un aéronef : ajoute sa catégorie. Réservé au détail (une requête de plus)."""
+
+    category = serializers.SerializerMethodField()
+
+    class Meta(AircraftSerializer.Meta):
+        fields = (*AircraftSerializer.Meta.fields, "category")
+
+    def get_category(self, aircraft: Aircraft) -> dict[str, str | bool]:
+        icao_class = aircraft.icao_aircraft_class
+        inferred = False
+        if not icao_class:
+            icao_class = infer_classes([aircraft.aircraft_type]).get(aircraft.aircraft_type, "")
+            inferred = bool(icao_class)
+        category = statistics.classify_aircraft(icao_class)
+        return {
+            "key": category.value,
+            "label": statistics.CATEGORY_LABELS[category],
+            "inferred": inferred,
+        }
 
 
 class PositionSerializer(serializers.ModelSerializer):
@@ -49,7 +72,6 @@ class PassageSerializer(serializers.ModelSerializer):
     site_id = serializers.IntegerField(source="site.id", read_only=True)
     site_name = serializers.CharField(source="site.name", read_only=True)
     icao24 = serializers.CharField(source="aircraft.icao24", read_only=True)
-    callsign = serializers.CharField(source="aircraft.callsign", read_only=True)
     aircraft_manufacturer = serializers.CharField(source="aircraft.manufacturer", read_only=True)
     aircraft_model = serializers.CharField(source="aircraft.model", read_only=True)
     aircraft_type = serializers.CharField(source="aircraft.aircraft_type", read_only=True)

@@ -3,9 +3,8 @@
 Application web auto-hébergée de suivi des aéronefs passant près de sites
 configurables, à partir des données OpenSky Network.
 
-Fonctions disponibles : gestion des sites, détection des passages, tableau de
-bord, journal (liste et carte des trajectoires), statistiques par catégorie
-d'aéronef, configuration (réglages, export/import, réinitialisation).
+Version 1.0.0. La liste des fonctionnalités et les limites connues sont dans
+[État du projet](#état-du-projet).
 
 ## Pile technique
 
@@ -19,7 +18,7 @@ d'aéronef, configuration (réglages, export/import, réinitialisation).
 | Broker / cache | Redis 8 |
 | Base de données | PostgreSQL 17 + PostGIS 3.7 |
 | Reverse proxy | Nginx |
-| Déploiement | Docker Compose (amd64 et arm64) |
+| Déploiement | Docker Compose (amd64 ; arm64 pas encore validé) |
 
 ## Démarrage rapide
 
@@ -79,7 +78,7 @@ n'utiliser qu'en connaissance de cause.
 ```text
 backend/            API Django, application Celery, tests
 frontend/           Application React + TypeScript
-docker/db/          Image PostgreSQL + PostGIS compatible ARM64
+docker/db/          Image PostgreSQL + PostGIS multi-architecture
 docker/nginx/       Configuration du reverse proxy
 docs/               Architecture, configuration et exploitation
 docker-compose.yml  Définition des services
@@ -126,37 +125,33 @@ site à jour.
 
 ## État du projet
 
-Phase 1 (socle technique) terminée : tous les services démarrent, l'API
-expose les diagnostics, l'interface affiche l'état du service, les tests et
-le linting sont en place.
+Version 1.0.0. Détail des évolutions dans le [journal des versions](CHANGELOG.md).
 
-Phase 2 (gestion des sites) terminée : modèle PostGIS, API CRUD avec
-archivage logique, géocodage Nominatim, écran de gestion et carte des sites
-avec leurs rayons.
+### Fonctionnalités
 
-Phase 3 (client OpenSky) terminée : client HTTP isolé, authentification
-OAuth2 client-credentials, gestion des quotas et des erreurs HTTP, normalisation
-des états d'aéronefs, diagnostic `/api/system/opensky/`.
+- **Sites** : lieux surveillés avec un rayon en mètres, recherche d'adresse,
+  nombre maximal réglable, archivage, désarchivage et suppression définitive.
+- **Collecte** : interrogation planifiée d'OpenSky Network, regroupement des
+  sites proches, gestion des erreurs et des quotas.
+- **Détection des passages** : entrées, sorties, traversées entre deux
+  observations et interruptions ; heures estimées toujours signalées.
+- **Tableau de bord** : indicateurs du jour, carte des passages en cours,
+  derniers passages.
+- **Journal** : liste filtrable, carte des trajectoires, fiche d'un passage et
+  fiche d'un aéronef.
+- **Statistiques** : évolution par heure, jour, semaine ou mois, calendrier
+  annuel, profils moyens et carte de chaleur jour × heure, calculés sur les
+  périodes réellement collectées.
+- **Utilisateurs** : un administrateur gère les comptes ; mot de passe à changer
+  à la première connexion.
+- **Configuration** (administrateur) : identifiants OpenSky, réglages sans
+  redémarrage, export et import, réinitialisation par catégorie.
 
-Phase 4 (collecte mutualisée) terminée : regroupement géographique des sites,
-exécution planifiée via Celery Beat, déduplication des aéronefs, diagnostic
-`/api/system/collector/`, gestion résiliente des erreurs OpenSky.
+### Limites connues
 
-Phase 5 (moteur de détection) terminée : machine à états par couple
-site/aéronef, hystérésis, interpolation estimée des entrées/sorties,
-persistance des passages et positions, contrainte d'unicité du passage ouvert.
+- Compatibilité Raspberry Pi (ARM64) pas encore validée sur matériel réel.
+- Pas de TLS intégré : prévu pour un réseau local, ou derrière un proxy TLS.
+- [Sauvegarde](docs/exploitation.md) manuelle.
 
-Phase 6 (interface de consultation) terminée : API passages/aéronefs/statistiques,
-journal filtrable, fiche de passage avec trajectoire, tableau de bord avec carte de
-surveillance et derniers passages.
-
-Phase 7 (stabilisation) terminée : guide de déploiement Raspberry Pi (ARM64),
-vérification des images et des ressources, documentation de sauvegarde et de
-diagnostic.
-
-Évolutions suivantes : statistiques par catégorie d'aéronef (profils moyens
-pondérés par la couverture de collecte), carte des trajectoires dans le
-journal, page Configuration (réglages sans redémarrage, rétention, export et
-import JSON, réinitialisation par catégorie). Un audit qualité et sécurité
-(2026-12-02) et son plan d'actions sont décrits dans
-[docs/securite.md](docs/securite.md).
+L'audit qualité et sécurité du 2026-12-02 et son plan d'actions sont décrits
+dans [docs/securite.md](docs/securite.md).

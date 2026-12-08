@@ -7,7 +7,7 @@ import ServiceStatusPage from "./pages/ServiceStatusPage";
 
 const SYSTEM_STATUS = {
   status: "ok",
-  version: "0.1.0",
+  version: "1.0.0",
   server_time: "2026-11-25T12:00:00+00:00",
   timezone: "Europe/Paris",
   checks: { database: "ok", cache: "ok" },

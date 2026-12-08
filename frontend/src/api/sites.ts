@@ -79,6 +79,11 @@ export function archiveSite(id: number): Promise<void> {
   return apiRequest<void>(`/api/sites/${id}/`, { method: "DELETE" });
 }
 
+/** Désarchive un site, qui redevient actif (refusé au-delà de la limite). */
+export function restoreSite(id: number): Promise<Site> {
+  return apiRequest<Site>(`/api/sites/${id}/restore/`, { method: "POST" });
+}
+
 /** Historique qui disparaît avec un site supprimé définitivement. */
 export interface SiteHistory {
   passages: number;
