@@ -1,4 +1,4 @@
-FROM postgres:17.12-bookworm
+FROM postgres:18.6-bookworm
 
 # L'image officielle postgis/postgis n'est publiée que pour amd64.
 # Cette image dérivée reste compatible amd64 et arm64 (Raspberry Pi).
